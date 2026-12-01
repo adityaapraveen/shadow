@@ -109,13 +109,13 @@ func TestVerificationRejectsChangedCopyAndCancelPreventsPublish(t *testing.T) {
 	defer f.fd.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, result := f.copy(ctx, files); result != "cancelled" {
+	if _, result := (copyFolders{f, f}).copy(ctx, files); result != "cancelled" {
 		t.Fatalf("expected cancellation, got %s", result)
 	}
 	if _, err := os.Stat(filepath.Join(path, files.Destination)); !os.IsNotExist(err) {
 		t.Fatalf("cancelled run published a file: %v", err)
 	}
-	receipt, result := f.copy(context.Background(), files)
+	receipt, result := (copyFolders{f, f}).copy(context.Background(), files)
 	if result != "ok" {
 		t.Fatal(result)
 	}
@@ -157,5 +157,95 @@ func TestPublishUsesOpenInodeAndNeverReplaces(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(path, "published.txt"))
 	if err != nil || string(data) != "staged bytes" {
 		t.Fatalf("published the wrong inode: %q, %v", data, err)
+	}
+}
+
+func TestCopyAcrossApprovedFolders(t *testing.T) {
+	ctx := context.Background()
+	data, source, _, _ := prepareFixture(t)
+	destination := filepath.Join(filepath.Dir(source), "archive")
+	alternate := filepath.Join(filepath.Dir(source), "alternate")
+	for _, path := range []string{destination, alternate} {
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files := runtime.FileArguments{Source: "source.md", Destination: "source.md"}
+	request := Request{Op: "preview", Name: "Back up notes", Folder: source, DestinationFolder: destination, Files: files}
+	preview, err := Handle(ctx, data, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Op, request.Approval, request.DestinationFolder = "save", preview.(Preview).Approval, alternate
+	if _, err := Handle(ctx, data, request); err == nil {
+		t.Fatal("draft approved writing to the wrong destination")
+	}
+	request.DestinationFolder = destination
+	saved, err := Handle(ctx, data, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(destination, files.Destination)); !os.IsNotExist(err) {
+		t.Fatalf("approval wrote a destination file: %v", err)
+	}
+	run := Request{Op: "run", ID: saved.(Workflow).ID, Files: files}
+	outcome, err := Handle(ctx, data, run)
+	if err != nil || outcome.(Run).Status != "verified" {
+		t.Fatalf("expected a verified copy: %+v, %v", outcome, err)
+	}
+	for _, path := range []string{source, destination} {
+		contents, err := os.ReadFile(filepath.Join(path, "source.md"))
+		if err != nil || string(contents) != "synthetic draft\n" {
+			t.Fatalf("unexpected file in %s: %q, %v", path, contents, err)
+		}
+	}
+	if err := os.Rename(destination, destination+"-moved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(destination, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Handle(ctx, data, run); err == nil {
+		t.Fatal("copied into a replacement directory")
+	}
+	if _, err := os.Stat(filepath.Join(destination, files.Destination)); !os.IsNotExist(err) {
+		t.Fatalf("replacement directory changed: %v", err)
+	}
+}
+
+func TestMigratesV1WorkspaceWithoutReapproval(t *testing.T) {
+	ctx := context.Background()
+	data, folder, saved, files := prepareFixture(t)
+	s, err := openStore(ctx, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Restore the original table shape and schema marker around a same-folder approval.
+	err = s.script(`
+BEGIN IMMEDIATE;
+ALTER TABLE workflows DROP COLUMN destination_folder;
+ALTER TABLE workflows DROP COLUMN destination_identity;
+INSERT INTO runs(id,workflow_id,started_at,finished_at,status)
+SELECT 'legacy-run',id,created_at,created_at,'verified' FROM workflows;
+PRAGMA user_version = 1;
+COMMIT;
+`)
+	s.close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := Handle(ctx, data, Request{Op: "list"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := value.(Snapshot)
+	if len(snapshot.Workflows) != 1 || snapshot.Workflows[0].ID != saved.ID ||
+		snapshot.Workflows[0].Folder != folder || snapshot.Workflows[0].DestinationFolder != folder ||
+		len(snapshot.Runs) != 1 || snapshot.Runs[0].ID != "legacy-run" {
+		t.Fatalf("original workspace state was not migrated: %+v", snapshot)
+	}
+	result, err := Handle(ctx, data, Request{Op: "run", ID: saved.ID, Files: files})
+	if err != nil || result.(Run).Status != "verified" {
+		t.Fatalf("original approval does not run: %+v, %v", result, err)
 	}
 }

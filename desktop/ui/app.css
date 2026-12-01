@@ -110,3 +110,8 @@ input[type=text]::placeholder { color: #68786c; }
   main { padding-inline: 16px; }
   h1 { font-size: 32px; }
 }
+
+.inline-action { justify-self: start; min-height: 28px; padding: 0 4px; background: transparent; color: var(--press); text-decoration: underline; font-size: 12px; }
+.folder-scope { margin: 0; display: grid; gap: 10px; }
+.folder-scope dt { color: var(--press); font-size: 11px; font-weight: 680; }
+.folder-scope dd { margin: 1px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

@@ -19,8 +19,8 @@ type FileArguments struct {
 	Destination string `json:"destination"`
 }
 
-// CopyWorkflow has two basename inputs. The desktop host binds its local folder
-// separately, and includes that binding in the approval.
+// CopyWorkflow has two basename inputs. The desktop host binds the two local
+// folder roles separately and includes those bindings in the approval.
 type CopyWorkflow struct {
 	Version int    `json:"version"`
 	Name    string `json:"name"`
@@ -32,6 +32,11 @@ type FolderBinding struct {
 	Identity string `json:"identity"`
 }
 
+type CopyScope struct {
+	Source      FolderBinding
+	Destination FolderBinding
+}
+
 func CompileCopy(name string) CopyWorkflow {
 	return CopyWorkflow{Version: 1, Name: strings.TrimSpace(name), Action: CopyFile}
 }
@@ -41,27 +46,36 @@ func ValidFilename(name string) bool {
 		!strings.ContainsAny(name, "/\\") && !strings.HasPrefix(name, ".shadow-copy-")
 }
 
-func ValidateFileArguments(files FileArguments) error {
+func ValidateFileArguments(files FileArguments, scope CopyScope) error {
 	if !ValidFilename(files.Source) || !ValidFilename(files.Destination) {
-		return errors.New("Choose two plain file names within the approved folder.")
+		return errors.New("Choose plain file names within the approved folders.")
 	}
-	if files.Source == files.Destination {
+	if files.Source == files.Destination && scope.Source.Identity == scope.Destination.Identity {
 		return errors.New("Choose a different name for the copy.")
 	}
 	return nil
 }
 
-func ApproveCopy(workflow CopyWorkflow, folder FolderBinding) (string, error) {
+func ApproveCopy(workflow CopyWorkflow, scope CopyScope) (string, error) {
 	if workflow.Version != 1 || workflow.Action != CopyFile || !validText(workflow.Name, 100) {
 		return "", errors.New("Enter a workflow name between 1 and 100 bytes.")
 	}
-	if folder.Path == "" || folder.Identity == "" {
-		return "", errors.New("Choose a folder before approving.")
+	if scope.Source.Path == "" || scope.Source.Identity == "" || scope.Destination.Path == "" || scope.Destination.Identity == "" {
+		return "", errors.New("Choose source and destination folders before approving.")
 	}
-	data, err := json.Marshal(struct {
+
+	var approval any = struct {
 		Workflow CopyWorkflow
-		Folder   FolderBinding
-	}{workflow, folder})
+		Scope    CopyScope
+	}{workflow, scope}
+	if scope.Source == scope.Destination {
+		// Keep the original canonical payload so saved same-folder approvals still work.
+		approval = struct {
+			Workflow CopyWorkflow
+			Folder   FolderBinding
+		}{workflow, scope.Source}
+	}
+	data, err := json.Marshal(approval)
 	if err != nil {
 		return "", err
 	}
@@ -69,18 +83,18 @@ func ApproveCopy(workflow CopyWorkflow, folder FolderBinding) (string, error) {
 	return hex.EncodeToString(digest[:]), nil
 }
 
-func PrepareCopy(workflow CopyWorkflow, approved FolderBinding, digest string, current FolderBinding, caps []string, files FileArguments) (Plan, error) {
+func PrepareCopy(workflow CopyWorkflow, approved CopyScope, digest string, current CopyScope, caps []string, files FileArguments) (Plan, error) {
 	hash, err := ApproveCopy(workflow, approved)
 	if err != nil {
 		return Plan{}, err
 	}
 	if hash != digest || approved != current {
-		return Plan{}, errors.New("The approved workflow or folder changed. Teach the workflow again.")
+		return Plan{}, errors.New("The approved workflow or a folder changed. Teach the workflow again.")
 	}
 	if !slices.Contains(caps, CopyFile) || !slices.Contains(caps, VerifyFile) {
 		return Plan{}, errors.New("This device cannot copy and verify files.")
 	}
-	if err := ValidateFileArguments(files); err != nil {
+	if err := ValidateFileArguments(files, approved); err != nil {
 		return Plan{}, err
 	}
 	return Plan{

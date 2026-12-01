@@ -13,19 +13,21 @@ import (
 )
 
 type Request struct {
-	Op       string                `json:"op"`
-	ID       string                `json:"workflowId"`
-	Name     string                `json:"name"`
-	Folder   string                `json:"folder"`
-	Approval string                `json:"approval"`
-	Files    runtime.FileArguments `json:"files"`
+	Op                string                `json:"op"`
+	ID                string                `json:"workflowId"`
+	Name              string                `json:"name"`
+	Folder            string                `json:"folder"`
+	DestinationFolder string                `json:"destinationFolder"`
+	Approval          string                `json:"approval"`
+	Files             runtime.FileArguments `json:"files"`
 }
 
 type Workflow struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Folder    string `json:"folder"`
-	CreatedAt string `json:"createdAt"`
+	ID                string `json:"id"`
+	Name              string `json:"name"`
+	Folder            string `json:"folder"`
+	DestinationFolder string `json:"destinationFolder"`
+	CreatedAt         string `json:"createdAt"`
 }
 
 type Run struct {
@@ -44,17 +46,15 @@ type Snapshot struct {
 }
 
 type Preview struct {
-	Name     string `json:"name"`
-	Folder   string `json:"folder"`
-	Approval string `json:"approval"`
+	Name              string `json:"name"`
+	Folder            string `json:"folder"`
+	DestinationFolder string `json:"destinationFolder"`
+	Approval          string `json:"approval"`
 }
 
 func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 	if request.Op == "preview" {
-		preview, f, err := inspectRequest(request)
-		if f != nil {
-			f.fd.Close()
-		}
+		preview, _, err := inspectRequest(request)
 		return preview, err
 	}
 	s, err := openStore(ctx, dataDir)
@@ -78,30 +78,36 @@ func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 	}
 }
 
-func inspectRequest(request Request) (Preview, *folder, error) {
+func inspectRequest(request Request) (Preview, runtime.CopyScope, error) {
+	destination := request.DestinationFolder
+	if destination == "" {
+		destination = request.Folder
+	}
+	folders, err := openCopyFolders(request.Folder, destination)
+	if err != nil {
+		return Preview{}, runtime.CopyScope{}, err
+	}
+	defer folders.close()
+	scope := folders.scope()
+	if err := runtime.ValidateFileArguments(request.Files, scope); err != nil {
+		return Preview{}, runtime.CopyScope{}, err
+	}
+
 	workflow := runtime.CompileCopy(request.Name)
-	if err := runtime.ValidateFileArguments(request.Files); err != nil {
-		return Preview{}, nil, err
-	}
-	f, err := openFolder(request.Folder)
+	digest, err := runtime.ApproveCopy(workflow, scope)
 	if err != nil {
-		return Preview{}, nil, err
+		return Preview{}, runtime.CopyScope{}, err
 	}
-	digest, err := runtime.ApproveCopy(workflow, f.binding)
-	if err != nil {
-		return Preview{}, f, err
+	if code := folders.check(request.Files); code != "absent" {
+		return Preview{}, runtime.CopyScope{}, errors.New(reasonMessage(code))
 	}
-	if code := f.check(request.Files); code != "absent" {
-		return Preview{}, f, errors.New(reasonMessage(code))
-	}
-	return Preview{workflow.Name, f.binding.Path, digest}, f, nil
+	return Preview{
+		Name: workflow.Name, Folder: scope.Source.Path, DestinationFolder: scope.Destination.Path, Approval: digest,
+	}, scope, nil
 }
 
 func (s *store) save(request Request) (Workflow, error) {
-	preview, f, err := inspectRequest(request)
-	if f != nil {
-		defer f.fd.Close()
-	}
+	preview, scope, err := inspectRequest(request)
 	if err != nil {
 		return Workflow{}, err
 	}
@@ -115,20 +121,23 @@ func (s *store) save(request Request) (Workflow, error) {
 	if rows[0][0] == "100" {
 		return Workflow{}, errors.New("This workspace has 100 saved workflows.")
 	}
-	item := Workflow{ID: id(), Name: preview.Name, Folder: preview.Folder, CreatedAt: now()}
-	_, err = s.query("INSERT INTO workflows(id,name,folder,identity,digest,created_at) VALUES(?,?,?,?,?,?)",
-		item.ID, item.Name, item.Folder, f.binding.Identity, preview.Approval, item.CreatedAt)
+	item := Workflow{
+		ID: id(), Name: preview.Name, Folder: preview.Folder, DestinationFolder: preview.DestinationFolder, CreatedAt: now(),
+	}
+	_, err = s.query(`INSERT INTO workflows(id,name,folder,identity,destination_folder,destination_identity,digest,created_at)
+		VALUES(?,?,?,?,?,?,?,?)`, item.ID, item.Name, item.Folder, scope.Source.Identity,
+		item.DestinationFolder, scope.Destination.Identity, preview.Approval, item.CreatedAt)
 	return item, err
 }
 
 func (s *store) list() (Snapshot, error) {
 	snapshot := Snapshot{Workflows: []Workflow{}, Runs: []Run{}}
-	workflows, err := s.query("SELECT id,name,folder,created_at FROM workflows ORDER BY created_at DESC, id DESC")
+	workflows, err := s.query("SELECT id,name,folder,destination_folder,created_at FROM workflows ORDER BY created_at DESC, id DESC")
 	if err != nil {
 		return snapshot, err
 	}
 	for _, w := range workflows {
-		snapshot.Workflows = append(snapshot.Workflows, Workflow{w[0], w[1], w[2], w[3]})
+		snapshot.Workflows = append(snapshot.Workflows, Workflow{ID: w[0], Name: w[1], Folder: w[2], DestinationFolder: w[3], CreatedAt: w[4]})
 	}
 	runs, err := s.query(`SELECT r.id,r.workflow_id,w.name,r.started_at,r.finished_at,r.status,r.reason
 FROM runs r JOIN workflows w ON w.id=r.workflow_id ORDER BY r.started_at DESC,r.id DESC LIMIT 50`)
@@ -142,7 +151,7 @@ FROM runs r JOIN workflows w ON w.id=r.workflow_id ORDER BY r.started_at DESC,r.
 }
 
 func (s *store) run(ctx context.Context, request Request) (Run, error) {
-	rows, err := s.query("SELECT name,folder,identity,digest FROM workflows WHERE id=?", request.ID)
+	rows, err := s.query("SELECT name,folder,identity,destination_folder,destination_identity,digest FROM workflows WHERE id=?", request.ID)
 	if err != nil {
 		return Run{}, err
 	}
@@ -150,12 +159,16 @@ func (s *store) run(ctx context.Context, request Request) (Run, error) {
 		return Run{}, errors.New("This workflow does not exist.")
 	}
 	w := rows[0]
-	f, err := openFolder(w[1])
+	approved := runtime.CopyScope{
+		Source:      runtime.FolderBinding{Path: w[1], Identity: w[2]},
+		Destination: runtime.FolderBinding{Path: w[3], Identity: w[4]},
+	}
+	folders, err := openCopyFolders(approved.Source.Path, approved.Destination.Path)
 	if err != nil {
 		return Run{}, err
 	}
-	defer f.fd.Close()
-	plan, err := runtime.PrepareCopy(runtime.CompileCopy(w[0]), runtime.FolderBinding{Path: w[1], Identity: w[2]}, w[3], f.binding,
+	defer folders.close()
+	plan, err := runtime.PrepareCopy(runtime.CompileCopy(w[0]), approved, w[5], folders.scope(),
 		[]string{runtime.CopyFile, runtime.VerifyFile}, request.Files)
 	if err != nil {
 		return Run{}, err
@@ -183,13 +196,13 @@ func (s *store) run(ctx context.Context, request Request) (Run, error) {
 		switch {
 		case operation.Action == runtime.VerifyFile && state.Status == "verifying":
 			// Once the file is visible, finish the read-back even if stop was requested.
-			result = f.verify(*operation.Files, staged)
+			result = folders.destination.verify(*operation.Files, staged)
 		case ctx.Err() != nil:
 			result = "cancelled"
 		case operation.Action == runtime.VerifyFile:
-			result = f.check(*operation.Files)
+			result = folders.check(*operation.Files)
 		case operation.Action == runtime.CopyFile:
-			staged, result = f.copy(ctx, *operation.Files)
+			staged, result = folders.copy(ctx, *operation.Files)
 		default:
 			result = "unsupported"
 		}

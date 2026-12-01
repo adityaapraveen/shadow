@@ -7,9 +7,9 @@ A user should be able to find a saved workflow, understand exactly what it will 
 ## Layout and states
 
 - The dark left rail has Workflows and Activity. The workspace content owns the heading and any action that starts the current task.
-- Workflows shows an informative empty state or a grid of real saved records. Each card includes its approved folder and run action.
-- Teaching uses a form beside the folder scope card. Review replaces the form with a read/prepare/verify summary and explicit consent.
-- Running asks for the source and destination names again. It shows progress in the same card and exposes Stop while cancellation may be useful. Activity records verified, failed, stopped and interrupted states with text and timestamps.
+- Workflows shows an informative empty state or a grid of real saved records. Each card shows its approved folder route and run action.
+- Teaching uses a form beside the folder scope card, with the source folder as the default destination. Review replaces the form with a read/prepare/verify summary and explicit consent.
+- Running asks for the source file and destination filename. The approved folder pair stays visible in the scope card. It shows progress in the same card and exposes Stop while cancellation may be useful. Activity records verified, failed, stopped and interrupted states with text and timestamps.
 - Narrow windows stack the permission card below the form. The keyboard order follows the reading order. Focus, errors, consent and progress must be visible. Status always uses a word as well as color.
 
 ## Visual system

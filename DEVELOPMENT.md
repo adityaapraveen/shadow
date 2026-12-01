@@ -22,7 +22,8 @@ Run these commands on Kubuntu from the checkout.
 ```sh
 sh build-desktop.sh
 GDK_BACKEND=wayland /usr/bin/python3 tests/desktop_wayland.py
+GDK_BACKEND=wayland SHADOW_TEST_CROSS_FOLDER=1 /usr/bin/python3 tests/desktop_wayland.py
 sh package-desktop.sh
 ```
 
-The desktop backend uses Go with CGo, pkg-config and SQLite development headers. The shell uses system Python with GTK 3 and WebKitGTK 4.1 introspection. The test launches the real GTK window, bridges to the Go executable, and uses a temporary SQLite store and synthetic input. It opens and cancels the native chooser, then injects the fixture path in place of a person's file selection. Browser and desktop acceptance can run with current user permissions. Packaging and extraction do not require root.
+The desktop backend uses Go with CGo, pkg-config and SQLite development headers. The shell uses system Python with GTK 3 and WebKitGTK 4.1 introspection. The test launches the real GTK window, bridges to the Go executable, and uses a temporary SQLite store and synthetic input. It opens and cancels the native chooser, then injects a fixture path. The cross-folder case exercises the destination chooser as well. Browser and desktop acceptance can run with current user permissions. Packaging and extraction do not require root.

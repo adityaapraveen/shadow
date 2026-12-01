@@ -8,5 +8,5 @@ The host supplies current scope and capability information. The adapter returns 
 
 ## Desktop capabilities
 
-- **filesystem.copy** takes two basenames and an approved directory binding. It stages a private regular file, publishes the verified source snapshot under a new name with an atomic no-replace link, and returns the evidence needed for read-back. An existing entry, including a symlink, is a refusal.
+- **filesystem.copy** takes two basenames and approved source and destination directory bindings. It reads from the source and stages a private regular file on the destination filesystem, then publishes with an atomic no-replace link. It returns the evidence needed for read-back. An existing entry, including a symlink, is a refusal.
 - **filesystem.verify_copy** checks source and destination availability before a write and independently opens the published file after a write. Post-execution verification checks file identity, length and SHA-256. A possible effect with failed verification remains a failure for inspection.

@@ -7,6 +7,7 @@ let snapshot = { workflows: [], runs: [] };
 let activeView = "workflows";
 let workflow;
 let selection;
+let chosenDestination;
 let approval;
 let busy = false;
 let stopping = false;
@@ -52,7 +53,7 @@ function progress(text = "") {
 function setBusy(value) {
   busy = value;
   for (const id of ["nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
-    "preview", "edit-review", "workflow-name", "destination", "consent"]) {
+    "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
   }
   element("save").disabled = value || !element("consent").checked;
@@ -103,7 +104,7 @@ function showActivity() {
 
 function startEditor(item) {
   workflow = item;
-  selection = approval = undefined;
+  selection = chosenDestination = approval = undefined;
   element("copy-form").reset();
   element("consent").checked = false;
   element("review").hidden = true;
@@ -112,10 +113,11 @@ function startEditor(item) {
   element("workflow-name").required = !item;
   element("form-heading").textContent = item ? item.name : "File copy";
   element("form-help").textContent = item
-    ? "Select a file in the approved folder and enter a new filename."
-    : "Choose one example file. Shadow will learn a reusable copy with two filename inputs.";
+    ? "Choose a file from the approved source folder and name the copy."
+    : "Choose an example file and where its copy should go.";
   element("preview").textContent = item ? "Run and verify" : "Review workflow →";
-  element("scope-path").textContent = item?.folder ?? "Select a source file to set the folder.";
+  element("destination-choice").hidden = !!item;
+  showScope();
   element("source-file").textContent = "No file selected";
   progress();
   show("editor", item ? "Run workflow" : "Teach a file copy",
@@ -123,9 +125,31 @@ function startEditor(item) {
   requestAnimationFrame(() => element(item ? "pick-source" : "workflow-name").focus());
 }
 
-function suggestCopy(source) {
+function destinationPath() {
+  return workflow?.destinationFolder ?? chosenDestination ?? selection?.folder;
+}
+
+function showScope() {
+  element("scope-source").textContent = workflow?.folder ?? selection?.folder ?? "Choose a source file";
+  element("scope-destination").textContent = destinationPath() ?? "Same as source folder";
+  element("destination-folder").textContent = chosenDestination ?? "Same as source folder";
+  element("use-source-folder").hidden = !chosenDestination;
+}
+
+function suggestedFilename() {
+  if (!selection) return "";
+  const { source, folder } = selection;
+  if (destinationPath() !== folder) return source;
   const dot = source.lastIndexOf(".");
   return dot > 0 ? source.slice(0, dot) + "-copy" + source.slice(dot) : source + "-copy";
+}
+
+function changeDestination(folder) {
+  const filename = element("destination");
+  const useSuggestion = !filename.value || filename.value === suggestedFilename();
+  chosenDestination = folder;
+  if (useSuggestion) filename.value = suggestedFilename();
+  showScope();
 }
 
 function append(parent, tag, text, className) {
@@ -145,7 +169,12 @@ function render() {
   for (const item of snapshot.workflows) {
     const card = append(list, "article", "", "workflow-card");
     append(card, "h2", item.name);
-    append(card, "p", item.folder);
+    if (item.folder === item.destinationFolder) {
+      append(card, "p", item.folder);
+    } else {
+      append(card, "p", "From " + item.folder);
+      append(card, "p", "To " + item.destinationFolder);
+    }
     const run = append(card, "button", "Run workflow →", "secondary");
     run.setAttribute("aria-label", "Run " + item.name);
     run.addEventListener("click", action(() => startEditor(item)));
@@ -183,10 +212,16 @@ element("pick-source").addEventListener("click", action(async () => {
   }
   selection = next;
   element("source-file").textContent = next.source;
-  element("scope-path").textContent = next.folder;
-  element("destination").value = suggestCopy(next.source);
+  showScope();
+  element("destination").value = suggestedFilename();
   progress();
 }));
+
+element("pick-destination").addEventListener("click", action(async () => {
+  const folder = await call("chooseDestination", { folder: destinationPath() });
+  if (folder) changeDestination(folder);
+}));
+element("use-source-folder").addEventListener("click", action(() => changeDestination(undefined)));
 
 element("copy-form").addEventListener("submit", action(async () => {
   if (!selection) throw new Error("Choose a source file.");
@@ -209,15 +244,17 @@ element("copy-form").addEventListener("submit", action(async () => {
     }
     return;
   }
-  const checked = await call("preview", { name: element("workflow-name").value, folder: selection.folder, files });
+  const checked = await call("preview", {
+    name: element("workflow-name").value, folder: selection.folder, destinationFolder: destinationPath(), files,
+  });
   approval = { ...checked, files };
   element("review-name").textContent = checked.name;
   element("review-source").textContent = checked.folder + "/" + files.source;
-  element("review-destination").textContent = checked.folder + "/" + files.destination;
+  element("review-destination").textContent = checked.destinationFolder + "/" + files.destination;
   element("consent").checked = false;
   element("copy-form").hidden = true;
   element("review").hidden = false;
-  element("consent").focus();
+  requestAnimationFrame(() => element("consent").focus());
 }));
 
 element("edit-review").addEventListener("click", action(() => {

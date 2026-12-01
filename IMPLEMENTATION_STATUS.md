@@ -26,6 +26,12 @@ Browser results were 8 passes including the parent suite and 7 subtests. The nat
 - **P1 native chooser.** PARTIALLY TESTED. The test opened and cancelled the native chooser, then used a fixture selection to complete the workflow. GTK reported that this session could not export the parent-window handle through xdg-foreign. Actual KDE portal selection and dialog parenting need a manual or compositor-specific check.
 - **P1 desktop breadth.** NOT_STARTED. Tauri, native interaction observation, suspend/resume, richer file operations and OpenAdapt integration remain future work. The existing GTK/WebKit shell is a deliberate Kubuntu-first choice.
 
+## Phase 2 checkpoint 0.3.0
+
+**TESTED on the same Kubuntu Wayland host.** The extracted amd64 package taught and verified both same-folder copies and copies between separate approved folders. Cross-folder replay kept the original basename. The tests opened and dismissed both native chooser types and supplied fixture selections. Manual KDE selection and dialog parenting remain unverified.
+
+SQLite schema v2 was exercised against a database created and used by the previous GitHub checkpoint. The saved approval and prior run survived, a new copy verified using the original approval, and SQLite integrity checks passed. Go tests and vet passed, and Chrome reported all eight regression tests passing.
+
 ## Later milestones
 - **P1 reliability and portability.** NOT_STARTED. Add correction versions, independent read-back, checkpoints and compensation. Validate Kubuntu X11, then Windows and macOS after the Kubuntu support baseline.
 - **P2 models, discovery, mobile and devices.** NOT_STARTED. No OS adapter, OpenAdapt provider, model provider, scheduling, device pairing, MCP or companion app is included.

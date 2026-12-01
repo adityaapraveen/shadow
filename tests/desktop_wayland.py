@@ -22,17 +22,20 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
     state = root / "data"
     files.mkdir()
     original = files / "meeting-notes.txt"
-    copy = files / "meeting-notes-copy.txt"
+    cross_folder = os.environ.get("SHADOW_TEST_CROSS_FOLDER") == "1"
+    destination = root / "archive" if cross_folder else files
+    destination.mkdir(exist_ok=True)
+    copy = destination / (original.name if cross_folder else "meeting-notes-copy.txt")
     original.write_text("synthetic acceptance sample\n", encoding="utf-8")
 
     class AcceptanceApp(host.Shadow):
-        chooser_opened = False
+        opened_choosers = set()
 
-        def choose_source(self, key, folder):
-            if not self.chooser_opened:
-                super().choose_source(key, str(files))
+        def choose_path(self, key, folder, directory=False):
+            if directory not in self.opened_choosers:
+                super().choose_path(key, str(files), directory=directory)
                 assert self.dialog and self.dialog.get_visible(), "Native file dialog was not presented"
-                self.chooser_opened = True
+                self.opened_choosers.add(directory)
 
                 def cancel_dialog():
                     self.dialog.hide()
@@ -42,11 +45,22 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
                 GLib.timeout_add(400, cancel_dialog)
                 return
             # The fixture substitutes for the user's choice after the native chooser smoke check.
-            self.reply(key, {"value": host.file_selection(str(original))})
+            value = str(destination) if directory else host.file_selection(str(original))
+            self.reply(key, {"value": value})
 
     binary = str(app_path.with_name("shadow-backend"))
     app = AcceptanceApp(binary, str(state), application_id="org.shadow.Desktop.Acceptance")
     truth = "Boolean(document.getElementById('workflow-list'))"
+    source_ready = "!document.querySelector('#preview').disabled && document.querySelector('#destination').value === "
+    submit = "document.querySelector('#copy-form').requestSubmit();"
+    if cross_folder:
+        destination_phases = [
+            ("source selected", source_ready + "'meeting-notes-copy.txt'", "document.querySelector('#pick-destination').click();"),
+            ("folder chooser can be dismissed", source_ready + "'meeting-notes-copy.txt'", "document.querySelector('#pick-destination').click();"),
+            ("destination selected", source_ready + json.dumps(copy.name), submit),
+        ]
+    else:
+        destination_phases = [("source selected", source_ready + json.dumps(copy.name), submit)]
     phases = [
         ("app ready", truth + " && !document.querySelector('#nav-workflows').disabled", """
           document.querySelector('#first-copy').click();
@@ -58,11 +72,12 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
         ("native chooser can be dismissed", "!document.querySelector('#pick-source').disabled && document.querySelector('#destination').value === ''", """
           document.querySelector('#pick-source').click();
         """),
-        ("source selected", "!document.querySelector('#preview').disabled && document.querySelector('#destination').value === 'meeting-notes-copy.txt'", """
-          document.querySelector('#copy-form').requestSubmit();
-        """),
+        *destination_phases,
         ("approval visible", "!document.querySelector('#review').hidden && !document.querySelector('#consent').disabled", """
           if (!document.querySelector('#save').disabled) throw Error('Save should need consent');
+          if (document.querySelector('#review-destination').textContent !== """ + json.dumps(str(copy)) + """) {
+            throw Error('Review should show the exact destination');
+          }
           document.querySelector('#consent').click();
           document.querySelector('#save').click();
         """),
@@ -70,11 +85,10 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
           document.querySelector('.workflow-card button').click();
         """),
         ("run form ready", "!document.querySelector('#editor').hidden && !document.querySelector('#pick-source').disabled", """
+          if (!document.querySelector('#destination-choice').hidden) throw Error('Run should use the approved destination');
           document.querySelector('#pick-source').click();
         """),
-        ("run ready", "!document.querySelector('#preview').disabled && document.querySelector('#destination').value === 'meeting-notes-copy.txt'", """
-          document.querySelector('#copy-form').requestSubmit();
-        """),
+        ("run ready", source_ready + json.dumps(copy.name), submit),
         ("copy verified", "document.querySelector('#progress').textContent.startsWith('Verified.') && !document.querySelector('#nav-activity').disabled", """
           document.querySelector('#nav-activity').click();
         """),
@@ -136,13 +150,16 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
 
     GLib.timeout_add(100, tick)
     app.run(["shadow-acceptance"])
-    assert success and app.chooser_opened, "Desktop flow or native chooser check did not finish"
+    expected_choosers = {False, True} if cross_folder else {False}
+    assert success and app.opened_choosers == expected_choosers, "Desktop flow or native chooser check did not finish"
     assert copy.read_bytes() == original.read_bytes(), "Copy contents changed"
 
     response = subprocess.run([binary, "-data-dir", str(state)], input=b'{"op":"list"}',
                               capture_output=True, check=True, timeout=10)
     stored = json.loads(response.stdout)["value"]
     assert stored["workflows"][0]["name"] == "Back up meeting notes"
+    assert stored["workflows"][0]["folder"] == str(files)
+    assert stored["workflows"][0]["destinationFolder"] == str(destination)
     assert stored["runs"][0]["status"] == "verified"
     assert "meeting-notes.txt" not in response.stdout.decode("utf-8")
     print("Passed: copy bytes and persisted approval/history")

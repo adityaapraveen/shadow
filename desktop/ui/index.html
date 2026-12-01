@@ -70,6 +70,14 @@
                   <button type="button" id="pick-source" class="secondary">Choose file</button>
                 </div>
               </div>
+              <div class="field" id="destination-choice">
+                <div class="field-label">Destination folder</div>
+                <div class="file-picker">
+                  <span id="destination-folder">Same as source folder</span>
+                  <button type="button" id="pick-destination" class="secondary">Choose folder</button>
+                </div>
+                <button type="button" id="use-source-folder" class="inline-action" hidden>Use source folder</button>
+              </div>
               <label>Copy as
                 <input type="text" id="destination" maxlength="255" placeholder="filename-copy.ext" autocomplete="off" required>
               </label>
@@ -84,7 +92,7 @@
           <div id="review" hidden>
             <div class="card-header">
               <h2>Review and approve</h2>
-              <p>Every run asks for a source file and a new filename within this folder.</p>
+              <p>Every run asks for a source file and filename using the approved folders.</p>
             </div>
             <dl class="review-list">
               <div><dt>Workflow</dt><dd id="review-name"></dd></div>
@@ -92,7 +100,7 @@
               <div><dt>Example copy</dt><dd id="review-destination"></dd></div>
               <div><dt>Verify</dt><dd>Compare SHA-256 against the bytes read from the source.</dd></div>
             </dl>
-            <label class="consent"><input type="checkbox" id="consent"> Approve reading and creating new files in this folder when I run this workflow.</label>
+            <label class="consent"><input type="checkbox" id="consent"> Approve reading from the source folder and creating new files in the destination folder when I run this workflow.</label>
             <div class="card-footer">
               <button type="button" class="secondary" id="edit-review">Edit details</button>
               <button type="button" class="primary" id="save" disabled>Approve and save</button>
@@ -103,8 +111,11 @@
 
         <aside class="scope-card" aria-labelledby="scope-heading">
           <div class="scope-icon" aria-hidden="true">▱</div>
-          <h2 id="scope-heading">Folder permission</h2>
-          <p id="scope-path">Select a source file to set the folder.</p>
+          <h2 id="scope-heading">Folder permissions</h2>
+          <dl class="folder-scope">
+            <div><dt>Read from</dt><dd id="scope-source">Choose a source file</dd></div>
+            <div><dt>Create in</dt><dd id="scope-destination">Same as source folder</dd></div>
+          </dl>
           <div class="scope-footer">
             <p>Shadow creates a new copy. Existing files stay intact.</p>
           </div>

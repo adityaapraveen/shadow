@@ -106,8 +106,8 @@ class Shadow(Gtk.Application):
         except (TypeError, ValueError, KeyError):
             return
 
-        if operation == "chooseSource":
-            self.choose_source(key, message.get("folder"))
+        if operation in {"chooseSource", "chooseDestination"}:
+            self.choose_path(key, message.get("folder"), directory=operation == "chooseDestination")
         elif operation == "cancel":
             stopping = self.process_op == "run" and self.terminate_process()
             self.reply(key, {"value": stopping})
@@ -116,15 +116,17 @@ class Shadow(Gtk.Application):
         else:
             self.reply(key, {"error": "Unknown desktop operation."})
 
-    def choose_source(self, key, folder):
+    def choose_path(self, key, folder, directory=False):
         if self.dialog or self.process:
             self.reply(key, {"error": "Finish the current operation first."})
             return
-        dialog = Gtk.FileChooserNative.new(
-            "Choose a source file", self.window, Gtk.FileChooserAction.OPEN, "Choose file", "Cancel"
-        )
+        title = "Choose a destination folder" if directory else "Choose a source file"
+        action = Gtk.FileChooserAction.SELECT_FOLDER if directory else Gtk.FileChooserAction.OPEN
+        label = "Choose folder" if directory else "Choose file"
+        dialog = Gtk.FileChooserNative.new(title, self.window, action, label, "Cancel")
         self.dialog = dialog
         dialog.set_local_only(True)
+        dialog.set_create_folders(False)
         if isinstance(folder, str) and Path(folder).is_absolute():
             dialog.set_current_folder(folder)
 
@@ -132,7 +134,7 @@ class Shadow(Gtk.Application):
             path = dialog.get_filename() if response == Gtk.ResponseType.ACCEPT else None
             self.dialog = None
             dialog.destroy()
-            self.reply(key, {"value": file_selection(path)})
+            self.reply(key, {"value": path if directory else file_selection(path)})
         dialog.connect("response", selected)
         dialog.show()
 

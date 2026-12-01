@@ -8,4 +8,4 @@ The extension has no model service, telemetry, sync, filesystem adapter or direc
 
 ## Desktop workspace
 
-The desktop app asks you to select a source file and approve a single folder before running. It reads file contents to copy and verify them locally. The copy is a new file in the approved folder. The SQLite workspace retains approved workflow names and folders plus 50 recent run outcomes and timestamps. Per-run basenames and file contents stay out of SQLite. Workspace data is protected by local filesystem permissions.
+The desktop app asks you to select a source file and approve where the app may read and create files. It reads file contents to copy and verify them locally. The copy is a new file in the approved destination. The SQLite workspace retains approved workflow names and folders plus 50 recent run outcomes and timestamps. Per-run basenames and file contents stay out of SQLite. Workspace data is protected by local filesystem permissions.

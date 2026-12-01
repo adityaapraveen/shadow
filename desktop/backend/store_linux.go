@@ -29,7 +29,7 @@ type store struct {
 	lock *os.File
 }
 
-const migration = `
+const migrationV1 = `
 BEGIN IMMEDIATE;
 CREATE TABLE workflows (
 	id TEXT PRIMARY KEY,
@@ -50,6 +50,15 @@ CREATE TABLE runs (
 CREATE INDEX runs_recent ON runs(started_at DESC, id DESC);
 CREATE INDEX runs_workflow ON runs(workflow_id);
 PRAGMA user_version = 1;
+COMMIT;
+`
+
+const migrationV2 = `
+BEGIN IMMEDIATE;
+ALTER TABLE workflows ADD COLUMN destination_folder TEXT NOT NULL DEFAULT '';
+ALTER TABLE workflows ADD COLUMN destination_identity TEXT NOT NULL DEFAULT '';
+UPDATE workflows SET destination_folder=folder, destination_identity=identity;
+PRAGMA user_version = 2;
 COMMIT;
 `
 
@@ -96,11 +105,17 @@ func openStore(ctx context.Context, directory string) (*store, error) {
 	}
 	switch rows[0][0] {
 	case "0":
-		if err := s.script(migration); err != nil {
+		if err := s.script(migrationV1); err != nil {
 			s.close()
 			return nil, err
 		}
+		fallthrough
 	case "1":
+		if err := s.script(migrationV2); err != nil {
+			s.close()
+			return nil, err
+		}
+	case "2":
 	default:
 		s.close()
 		return nil, errors.New("This Shadow database needs a newer application.")

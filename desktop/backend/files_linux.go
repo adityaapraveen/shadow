@@ -61,6 +61,38 @@ func openFolder(path string) (*folder, error) {
 	}, nil
 }
 
+type copyFolders struct {
+	source      *folder
+	destination *folder
+}
+
+func openCopyFolders(source, destination string) (copyFolders, error) {
+	input, err := openFolder(source)
+	if err != nil {
+		return copyFolders{}, fmt.Errorf("Source folder: %w", err)
+	}
+	if source == destination {
+		return copyFolders{input, input}, nil
+	}
+	output, err := openFolder(destination)
+	if err != nil {
+		input.fd.Close()
+		return copyFolders{}, fmt.Errorf("Destination folder: %w", err)
+	}
+	return copyFolders{input, output}, nil
+}
+
+func (f copyFolders) scope() runtime.CopyScope {
+	return runtime.CopyScope{Source: f.source.binding, Destination: f.destination.binding}
+}
+
+func (f copyFolders) close() {
+	f.source.fd.Close()
+	if f.source != f.destination {
+		f.destination.fd.Close()
+	}
+}
+
 func (f *folder) path(name string) string {
 	return fmt.Sprintf("/proc/self/fd/%d/%s", f.fd.Fd(), name)
 }
@@ -83,13 +115,13 @@ func (f *folder) openRegular(name string) (*os.File, os.FileInfo, error) {
 }
 
 // A destination of any type, including a dangling symlink, is a collision.
-func (f *folder) check(files runtime.FileArguments) string {
-	source, _, err := f.openRegular(files.Source)
+func (folders copyFolders) check(files runtime.FileArguments) string {
+	source, _, err := folders.source.openRegular(files.Source)
 	if err != nil {
 		return "source_unavailable"
 	}
 	source.Close()
-	_, err = os.Lstat(f.path(files.Destination))
+	_, err = os.Lstat(folders.destination.path(files.Destination))
 	switch {
 	case err == nil:
 		return "destination_exists"
@@ -105,8 +137,9 @@ type receipt struct {
 	info os.FileInfo
 }
 
-func (f *folder) copy(ctx context.Context, files runtime.FileArguments) (receipt, string) {
-	source, before, err := f.openRegular(files.Source)
+func (folders copyFolders) copy(ctx context.Context, files runtime.FileArguments) (receipt, string) {
+	f := folders.destination
+	source, before, err := folders.source.openRegular(files.Source)
 	if err != nil {
 		return receipt{}, "source_unavailable"
 	}
