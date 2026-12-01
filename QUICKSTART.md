@@ -28,3 +28,6 @@ If Chrome does not open Shadow from the shortcut, use the Extensions menu or ins
 Start recording on Shadow Lab, choose **Pick outcome**, then choose **Download weekly report** and stop recording. Review the specific approved download path before saving. Replay places a new file in Chrome's download folder and checks that Chrome completed this particular transfer. The packaged extension declares Chrome's Downloads permission for this feature.
 
 Only same-origin local HTTP links with an explicit download attribute and a supported text, CSV or JSON path are supported. The link stays subject to Chrome's download protections. Shadow refuses redirects, authenticated fetches and payloads larger than 1 MiB. Chrome can choose a unique filename if the destination already exists.
+
+
+For a Chrome-to-desktop workflow, select **Show the completed download in the file manager** before compiling. After verifying the transfer, Chrome sends the exact downloaded item to your system file manager. On Kubuntu this is typically Dolphin. Review the transfer status and handoff request separately in run history.

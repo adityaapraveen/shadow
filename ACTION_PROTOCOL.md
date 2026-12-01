@@ -16,3 +16,5 @@ The host supplies current scope and capability information. The adapter returns 
 
 - **browser.download** resolves a unique visible link and matches its resource pathname to the approved workflow. The adapter reads a bounded same-origin response without cookies or redirects and starts a new Chrome download.
 - **browser.verify_download** checks Chrome's completion and existence reports for the identifier created by the current run. The identifier and payload are transient. Chrome completion establishes the browser transfer outcome. The acceptance test separately checks the fixture bytes on disk.
+
+- **filesystem.reveal_download** is an optional approved post-verification action. It takes the just-verified transfer identifier from run memory and asks Chrome to reveal its file through the system file manager. The handoff is recorded separately from transfer verification. Chrome's API does not return the final file-manager selection state.
