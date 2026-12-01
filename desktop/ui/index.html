@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src shadow:; style-src shadow:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Shadow</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Workspace">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>Shadow</strong><span>Personal automation</span></div>
+      </div>
+      <nav>
+        <button id="nav-workflows" aria-current="page"><span aria-hidden="true">▤</span> Workflows</button>
+        <button id="nav-activity"><span aria-hidden="true">◷</span> Activity</button>
+      </nav>
+      <div class="local"><span aria-hidden="true"></span> Local workspace</div>
+    </aside>
+
+    <main>
+      <header class="page-header">
+        <div>
+          <h1 id="heading" tabindex="-1">Workflows</h1>
+          <p id="description">Teach a repeatable task and verify it every time it runs.</p>
+        </div>
+        <button class="primary" id="new-copy"><span aria-hidden="true">＋</span> Teach a file copy</button>
+      </header>
+
+      <p id="message" role="alert" hidden></p>
+
+      <section id="workflows" aria-labelledby="heading">
+        <div class="empty" id="empty-workflows">
+          <div class="file-motif" aria-hidden="true"><span></span><span></span></div>
+          <h2>No saved workflows</h2>
+          <p>Teach Shadow to copy a file. Pick an example, review where its copy will go, then save the workflow for later.</p>
+          <button class="primary" id="first-copy">Teach a file copy <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="workflow-list" id="workflow-list" hidden></div>
+      </section>
+
+      <section id="activity" aria-labelledby="heading" hidden>
+        <article class="empty" id="empty-activity">
+          <h2>No runs yet</h2>
+          <p>Verified copies, failures and stopped runs appear here.</p>
+          <button class="secondary" id="back-to-workflows">View workflows</button>
+        </article>
+        <ol id="run-list" class="run-list"></ol>
+      </section>
+
+      <section id="editor" class="work-area" aria-labelledby="heading" hidden>
+        <div class="panel">
+          <form id="copy-form">
+            <div class="card-header">
+              <h2 id="form-heading">File copy</h2>
+              <p id="form-help">Choose one example file. Shadow will learn a reusable copy with two filename inputs.</p>
+            </div>
+            <div class="form-fields">
+              <label id="label-workflow-name">Workflow name
+                <input type="text" id="workflow-name" maxlength="100" placeholder="e.g. Back up meeting notes" autocomplete="off">
+              </label>
+              <div class="field">
+                <div class="field-label">Source file</div>
+                <div class="file-picker">
+                  <span id="source-file">No file selected</span>
+                  <button type="button" id="pick-source" class="secondary">Choose file</button>
+                </div>
+              </div>
+              <label>Copy as
+                <input type="text" id="destination" maxlength="255" placeholder="filename-copy.ext" autocomplete="off" required>
+              </label>
+            </div>
+            <div class="card-footer">
+              <button type="button" id="back" class="secondary">Back</button>
+              <button type="submit" class="primary" id="preview">Review workflow <span aria-hidden="true">→</span></button>
+              <button type="button" class="danger" id="stop" hidden>Stop run</button>
+            </div>
+          </form>
+
+          <div id="review" hidden>
+            <div class="card-header">
+              <h2>Review and approve</h2>
+              <p>Every run asks for a source file and a new filename within this folder.</p>
+            </div>
+            <dl class="review-list">
+              <div><dt>Workflow</dt><dd id="review-name"></dd></div>
+              <div><dt>Read example</dt><dd id="review-source"></dd></div>
+              <div><dt>Example copy</dt><dd id="review-destination"></dd></div>
+              <div><dt>Verify</dt><dd>Compare SHA-256 against the bytes read from the source.</dd></div>
+            </dl>
+            <label class="consent"><input type="checkbox" id="consent"> Approve reading and creating new files in this folder when I run this workflow.</label>
+            <div class="card-footer">
+              <button type="button" class="secondary" id="edit-review">Edit details</button>
+              <button type="button" class="primary" id="save" disabled>Approve and save</button>
+            </div>
+          </div>
+          <p id="progress" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <aside class="scope-card" aria-labelledby="scope-heading">
+          <div class="scope-icon" aria-hidden="true">▱</div>
+          <h2 id="scope-heading">Folder permission</h2>
+          <p id="scope-path">Select a source file to set the folder.</p>
+          <div class="scope-footer">
+            <p>Shadow creates a new copy. Existing files stay intact.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

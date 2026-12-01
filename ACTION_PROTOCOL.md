@@ -1,0 +1,12 @@
+# Action protocol v1
+
+- ui.click accepts a button role and semantic name. The adapter requires a unique visible enabled native button with explicit type button. It dispatches at most once.
+- ui.fill accepts a textbox role and semantic name plus a transient string. The adapter requires a unique visible enabled writable plain text field with autocomplete off. It dispatches input and change once.
+- ui.assert accepts a status role, semantic name and expected visible text. Read-only comparisons may poll within the bounded verification deadline.
+
+The host supplies current scope and capability information. The adapter returns categorical codes. The interpreter treats a click acknowledgment as execution evidence, and observes the outcome separately.
+
+## Desktop capabilities
+
+- **filesystem.copy** takes two basenames and an approved directory binding. It stages a private regular file, publishes the verified source snapshot under a new name with an atomic no-replace link, and returns the evidence needed for read-back. An existing entry, including a symlink, is a refusal.
+- **filesystem.verify_copy** checks source and destination availability before a write and independently opens the published file after a write. Post-execution verification checks file identity, length and SHA-256. A possible effect with failed verification remains a failure for inspection.

@@ -1,0 +1,306 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { test } from "node:test";
+import { chromium } from "playwright";
+
+async function until(read, description, deadline = 8_000) {
+  const started = performance.now();
+  while (performance.now() - started < deadline) {
+    const result = await read();
+    if (result) return result;
+    await delay(50);
+  }
+  throw new Error("Timed out waiting for " + description);
+}
+
+async function startLab() {
+  const child = spawn(resolve("dist/shadow-lab"), ["-port", "0"], { stdio: ["ignore", "ignore", "pipe"] });
+  let output = "";
+  try {
+    const origin = await new Promise((done, reject) => {
+      const timer = setTimeout(() => reject(new Error("Lab did not start: " + output)), 5_000);
+      const finish = (fn, value) => {
+        clearTimeout(timer);
+        fn(value);
+      };
+      child.stderr.on("data", (data) => {
+        output += data;
+        const match = output.match(/Shadow Lab (http:\/\/127\.0\.0\.1:\d+)/);
+        if (match) finish(done, match[1]);
+      });
+      child.once("error", (error) => finish(reject, error));
+      child.once("exit", () => finish(reject, new Error("Lab exited: " + output)));
+    });
+    return { origin, close: () => child.kill() };
+  } catch (error) {
+    child.kill();
+    throw error;
+  }
+}
+
+// Chrome exposes action popups as CDP page targets, separate from Playwright's tab list.
+async function openPanel(root, page, id) {
+  const targetUrl = "chrome-extension://" + id + "/panel.html";
+  const { targetInfos } = await root.send("Target.getTargets", { filter: [{ type: "tab" }] });
+  const tab = targetInfos.find((item) => item.url === page.url() && item.embedderData?.tabActive);
+  assert.ok(tab, "The lab tab should be active");
+  await root.send("Extensions.triggerAction", { id, targetId: tab.targetId });
+  const target = await until(async () => {
+    const { targetInfos: targets } = await root.send("Target.getTargets");
+    return targets.find((item) => item.url === targetUrl);
+  }, "Shadow toolbar popup");
+  const { sessionId } = await root.send("Target.attachToTarget", { targetId: target.targetId });
+  let nextId = 0;
+  async function evaluate(fn, ...args) {
+    const requestId = ++nextId;
+    const result = await new Promise((done, reject) => {
+      const finish = (fn, value) => {
+        clearTimeout(timer);
+        root.off("Target.receivedMessageFromTarget", receive);
+        fn(value);
+      };
+      const timer = setTimeout(() => finish(reject, new Error("Popup CDP request timed out")), 5_000);
+      function receive(event) {
+        if (event.sessionId !== sessionId) return;
+        const reply = JSON.parse(event.message);
+        if (reply.id === requestId) finish(done, reply);
+      }
+      root.on("Target.receivedMessageFromTarget", receive);
+      root.send("Target.sendMessageToTarget", {
+        sessionId,
+        message: JSON.stringify({
+          id: requestId, method: "Runtime.evaluate",
+          params: { expression: "(" + fn.toString() + ")(..." + JSON.stringify(args) + ")", returnByValue: true, awaitPromise: true },
+        }),
+      }).catch((error) => finish(reject, error));
+    });
+    if (result.error || result.result.exceptionDetails) {
+      throw new Error(JSON.stringify(result.error ?? result.result.exceptionDetails));
+    }
+    return result.result.result.value;
+  }
+  const present = (selector) => evaluate((selector) => {
+    const el = document.querySelector(selector);
+    return !!el && !el.disabled && el.getClientRects().length > 0;
+  }, selector);
+  return {
+    waitFor: (selector) => until(() => present(selector), selector),
+    text: (selector) => evaluate((selector) => document.querySelector(selector)?.textContent, selector),
+    async click(selector) {
+      await until(() => present(selector), selector);
+      await evaluate((selector) => { document.querySelector(selector).click(); }, selector);
+    },
+    async set(selector, value) {
+      await until(() => present(selector), selector);
+      await evaluate((selector, value) => {
+        const el = document.querySelector(selector);
+        el.value = value;
+        el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+        if (el.tagName === "SELECT") el.dispatchEvent(new Event("input", { bubbles: true }));
+      }, selector, value);
+    },
+    storage: () => evaluate(() => chrome.storage.local.get()),
+    async close() {
+      await root.send("Target.closeTarget", { targetId: target.targetId }).catch(() => {});
+      await until(async () => {
+        const { targetInfos: targets } = await root.send("Target.getTargets");
+        return !targets.some(({ targetId }) => targetId === target.targetId);
+      }, "the popup closing");
+    },
+  };
+}
+
+async function indicatorControl(context, page, label) {
+  const cdp = await context.newCDPSession(page);
+  try {
+    function find(node) {
+      if (node.nodeName === "BUTTON" && node.children?.some((child) => child.nodeValue === label)) return node;
+      for (const child of [...(node.shadowRoots ?? []), ...(node.children ?? [])]) {
+        const result = find(child);
+        if (result) return result;
+      }
+    }
+    const node = await until(async () => {
+      const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+      return find(root);
+    }, "recording toolbar control " + label);
+    const { model: { border } } = await cdp.send("DOM.getBoxModel", { nodeId: node.nodeId });
+    await page.mouse.click((border[0] + border[4]) / 2, (border[1] + border[5]) / 2);
+  } finally {
+    await cdp.detach();
+  }
+}
+
+const tasks = [
+  {
+    name: "Filter my queue", outcome: "Queue view",
+    record: (page) => page.getByRole("button", { name: "Show pending items" }).click(),
+    expected: "Showing pending items",
+  },
+  {
+    name: "Preview my draft", outcome: "Draft preview", input: "Follow-up note",
+    async record(page) {
+      await page.getByRole("textbox", { name: "Draft title" }).pressSequentially("Teaching-only secret");
+      await page.getByRole("button", { name: "Preview draft" }).click();
+    },
+    expected: "Follow-up note",
+  },
+  {
+    name: "Preview weekly report", outcome: "Report preview",
+    async record(page) {
+      await page.getByRole("button", { name: "Choose weekly report" }).click();
+      await page.getByRole("button", { name: "Generate preview" }).click();
+      await page.getByRole("status", { name: "Report preview" }).getByText("Weekly preview ready").waitFor();
+    },
+    expected: "Weekly preview ready",
+  },
+];
+
+test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
+  const lab = await startLab();
+  const profile = await mkdtemp(join(tmpdir(), "shadow-browser-"));
+  let context, root, page, extension;
+  const launch = async () => {
+    const headed = process.env.SHADOW_HEADED !== "0";
+    context = await chromium.launchPersistentContext(profile, {
+      channel: "chromium",
+      executablePath: process.env.SHADOW_BROWSER,
+      headless: !headed,
+      chromiumSandbox: true,
+      ignoreDefaultArgs: ["--disable-extensions"],
+      args: [
+        "--enable-unsafe-extension-debugging",
+        ...(headed && process.env.WAYLAND_DISPLAY ? ["--ozone-platform=wayland"] : []),
+      ],
+    });
+    context.setDefaultTimeout(8_000);
+    root = await context.browser().newBrowserCDPSession();
+    ({ id: extension } = await root.send("Extensions.loadUnpacked", { path: resolve("dist/chromium") }));
+    page = context.pages()[0];
+    await page.goto(lab.origin);
+    t.diagnostic((await root.send("Browser.getVersion")).product + (headed ? " headed" : " headless"));
+  };
+  async function teach(task) {
+    await page.goto(lab.origin);
+    const panel = await openPanel(root, page, extension);
+    if (task.input) await panel.click("#capture");
+    await panel.click("#start").catch((error) => {
+      if (!/Session|Target|closed/.test(error.message)) throw error;
+    });
+    await panel.close();
+    await indicatorControl(context, page, "Pause");
+    await indicatorControl(context, page, "Resume");
+    await task.record(page);
+    await indicatorControl(context, page, "Pick outcome");
+    await page.getByRole("status", { name: task.outcome }).click();
+    await indicatorControl(context, page, "Stop recording");
+    const review = await openPanel(root, page, extension);
+    await review.waitFor("#review");
+    assert.match(await review.text("#events"), /Click/);
+    assert.doesNotMatch(await review.text("#events"), /Teaching-only secret/);
+    await review.set("#name", task.name);
+    if (task.input) await review.set("#basis", "input1");
+    await review.click("#compile");
+    await review.click("#grant");
+    await review.click("#save");
+    await until(async () => (await review.text("#progress")) === "Workflow saved.", "saved workflow");
+    const storage = await review.storage();
+    assert.doesNotMatch(JSON.stringify(storage), /Teaching-only secret/);
+    await review.close();
+    return storage.workflows.find(({ workflow }) => workflow.name === task.name).id;
+  }
+  async function startRun(task, id, query = "", reload = true) {
+    if (reload) await page.goto(lab.origin + "/" + query);
+    const panel = await openPanel(root, page, extension);
+    await panel.set("#workflow", id);
+    if (task.input) await panel.set("#input1", task.input);
+    await panel.click("#run-button");
+    return panel;
+  }
+  const status = async (panel, text) => {
+    await until(async () => (await panel.text("#progress")) === text, text);
+    await until(async () => (await panel.text("#history"))?.includes(text), text + " in history");
+  };
+  try {
+    await launch();
+    const ids = [];
+    for (const task of tasks) {
+      await t.test(task.name + " can be taught and verified", async () => {
+        const id = await teach(task);
+        ids.push(id);
+        const panel = await startRun(task, id);
+        await status(panel, "Verified");
+        assert.equal(await page.getByRole("status", { name: task.outcome }).textContent(), task.expected);
+        if (task.input) assert.doesNotMatch(JSON.stringify(await panel.storage()), /Follow-up note/);
+        await panel.close();
+      });
+    }
+    await t.test("stale outcomes, ambiguous targets and wrong results fail", async () => {
+      const task = tasks[0];
+      const initial = await startRun(task, ids[0]);
+      await status(initial, "Verified");
+      await initial.close();
+      const stale = await startRun(task, ids[0], "", false);
+      await status(stale, "Failed");
+      assert.match(await stale.text("#message"), /already matches/);
+      await stale.close();
+      const ambiguous = await startRun(task, ids[0], "?duplicate");
+      await status(ambiguous, "Failed");
+      assert.match(await ambiguous.text("#message"), /More than one/);
+      assert.equal(await page.getByRole("status", { name: task.outcome }).textContent(), "Showing all items");
+      await ambiguous.close();
+      const renamed = await startRun(task, ids[0], "?rename");
+      await status(renamed, "Failed");
+      assert.match(await renamed.text("#message"), /was not present/);
+      await renamed.close();
+      const wrong = await startRun(task, ids[0], "?wrong");
+      await status(wrong, "Failed");
+      assert.match(await wrong.text("#message"), /timed out/);
+      await wrong.close();
+    });
+    await t.test("replay refuses a different pathname and recording refuses non-loopback documents", async () => {
+      await page.goto(lab.origin + "/lab.js");
+      const otherPath = await openPanel(root, page, extension);
+      await otherPath.set("#workflow", ids[0]);
+      await otherPath.click("#run-button");
+      await until(async () => (await otherPath.text("#message"))?.includes("approved page"), "scope rejection");
+      await otherPath.close();
+
+      await page.goto("data:text/html,<h1>Out of scope</h1>");
+      const nonLocal = await openPanel(root, page, extension);
+      await until(async () => (await nonLocal.text("#scope"))?.includes("Open a supported local HTTP page"), "non-local page rejection");
+      assert.equal(await page.locator("html > div").count(), 0);
+      await nonLocal.close();
+    });
+    await t.test("emergency stop and popup interruption are recorded", async () => {
+      const task = tasks[2];
+      const stopped = await startRun(task, ids[2]);
+      await until(async () => (await stopped.text("#progress")) === "Verifying outcome", "verification");
+      await stopped.click("#cancel");
+      await status(stopped, "Cancelled");
+      await stopped.close();
+      const interrupted = await startRun(task, ids[2]);
+      await until(async () => (await interrupted.text("#progress")) === "Verifying outcome", "verification");
+      await interrupted.close();
+      const next = await openPanel(root, page, extension);
+      await until(async () => (await next.text("#history"))?.includes("Interrupted"), "interrupted history");
+      await next.close();
+    });
+    await t.test("saved approval and run history survive browser restart", async () => {
+      await context.close();
+      await launch();
+      const panel = await startRun(tasks[1], ids[1]);
+      await status(panel, "Verified");
+      assert.match(await panel.text("#history"), /Cancelled/);
+      await panel.close();
+    });
+  } finally {
+    await context?.close();
+    lab.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});

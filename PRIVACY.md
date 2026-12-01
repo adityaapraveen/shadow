@@ -1,0 +1,11 @@
+# Privacy
+
+Shadow starts recording only when you request it from the popup. A page toolbar exposes pause, resume, outcome selection, stop and discard. The recorder handles named non-submit button clicks and can include eligible text-edit metadata if you opt in. It records no typed field values. It can copy the visible text of a named outcome when you select it. Choose nonsensitive labels and visible outcomes.
+
+Demonstrations stay in the active document and expire after ten minutes. Saved workflows contain the name, origin, pathname, target labels, input prompts and any approved literal outcome. Query strings, fragments and runtime input values stay out of saved workflow and run history. The current version retains up to 100 approved workflows and 50 recent runs in the browser profile. The browser profile controls local disk access. Removing the extension clears its local extension storage through the browser.
+
+The extension has no model service, telemetry, sync, filesystem adapter or direct network adapter. A page can still perform its own operations when you interact with it. Use the extension on trusted local pages.
+
+## Desktop workspace
+
+The desktop app asks you to select a source file and approve a single folder before running. It reads file contents to copy and verify them locally. The copy is a new file in the approved folder. The SQLite workspace retains approved workflow names and folders plus 50 recent run outcomes and timestamps. Per-run basenames and file contents stay out of SQLite. Workspace data is protected by local filesystem permissions.

@@ -1,0 +1,31 @@
+# Implementation status
+
+## Phase 0
+
+**IMPLEMENTED_UNVERIFIED.** Repository assessment, architecture decisions, OpenAdapt and upstream research, competitive and license review, threat model, workflow format, action protocol, platform status and backlog are documented. Some upstream implementation paths could not be loaded, and providers were not run or integrated. See [UPSTREAM.md](UPSTREAM.md).
+
+## Phase 1 browser milestone
+
+**TESTED on Kubuntu 24.04.5 LTS, x86-64, KDE Plasma 5.27.12, Wayland, Chrome 154.0.8037.92, Go 1.23.2 and Node 22.23.2.** The test loaded the real unpacked extension into a temporary profile, opened the toolbar popup through Chrome DevTools, used Playwright for the page interactions, and kept the Chrome sandbox enabled.
+
+- **P0 recording and review.** TESTED. Start, pause, resume, select an outcome, stop, inspect normalized controls, compile, approve and save. See extension/content.js, extension/panel.js and tests/browser.test.mjs.
+- **P0 workflow schema and permissions.** TESTED. Exact plan digest, approved origin and path, capability negotiation and input binding. Scope denial is covered by both browser and Go checks. See runtime/workflow.go and runtime/workflow_test.go.
+- **P0 runtime and verification.** TESTED. A queue filter, parameterized note preview and delayed report preview are replayed through the actual DOM adapter. The suite covers stale results, ambiguous and missing controls, wrong outcomes, emergency stop, interrupted runs, and existing saved data after browser restart. See runtime/execution.go, extension/browser.js and tests/browser.test.mjs.
+- **P0 local history and privacy bounds.** TESTED. The browser retains saved workflows and 50 recent runs. The test verifies that typed demonstration and replay input strings do not enter local storage. DOM labels and approved literal outcomes are retained.
+- **P0 distribution.** TESTED for unpacked installation through Chrome's developer API. The quickstart gives the manual Chrome workflow. No signed package or store release exists.
+
+Browser results were 8 passes including the parent suite and 7 subtests. The native Go tests, go vet, gofmt and JavaScript syntax checks also passed. The replay adapter is limited to local HTTP on localhost or 127.0.0.1, a single top-level document, named supported controls, and DOM evidence. Closing the popup interrupts the run. Query strings and fragments are outside the scope identity. A renamed target stops the run and needs a new recording.
+
+## Phase 2 desktop increment
+
+**TESTED on Kubuntu 24.04.5 LTS x86-64, KDE Plasma 5.27.12 on Wayland.** The app ran in GTK 3.24.41 and WebKitGTK 2.52.6, with Go 1.23.2 and SQLite 3.45.1. A freshly extracted amd64 .deb passed UI acceptance for teaching, reviewing and approving a copy, verified publication, and recent activity. Go tests and go vet passed. The Chrome suite still passed all eight reported tests.
+
+- **P1 desktop workspace.** TESTED. The package launcher resolves bundled assets and starts the GTK/WebKit app. The UI stores approvals and history locally through Go and SQLite. See desktop/shadow.py, desktop/ui and tests/desktop_wayland.py.
+- **P1 file capability.** TESTED. Folder binding, basename-only inputs, atomic no-replace publication, cancellation before publish, and read-back verification. Tests cover symlinks, collisions, changed directory identity and staged inode replacement. See desktop/backend and runtime/files.go.
+- **P1 package.** TESTED for package creation and extraction. System installation and application-menu registration were not performed.
+- **P1 native chooser.** PARTIALLY TESTED. The test opened and cancelled the native chooser, then used a fixture selection to complete the workflow. GTK reported that this session could not export the parent-window handle through xdg-foreign. Actual KDE portal selection and dialog parenting need a manual or compositor-specific check.
+- **P1 desktop breadth.** NOT_STARTED. Tauri, native interaction observation, suspend/resume, richer file operations and OpenAdapt integration remain future work. The existing GTK/WebKit shell is a deliberate Kubuntu-first choice.
+
+## Later milestones
+- **P1 reliability and portability.** NOT_STARTED. Add correction versions, independent read-back, checkpoints and compensation. Validate Kubuntu X11, then Windows and macOS after the Kubuntu support baseline.
+- **P2 models, discovery, mobile and devices.** NOT_STARTED. No OS adapter, OpenAdapt provider, model provider, scheduling, device pairing, MCP or companion app is included.

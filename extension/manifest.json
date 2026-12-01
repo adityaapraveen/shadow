@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Shadow",
+  "version": "0.1.0",
+  "description": "Teach and verify repeatable tasks on trusted local web pages.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "panel.html",
+    "default_title": "Shadow"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      }
+    }
+  }
+}

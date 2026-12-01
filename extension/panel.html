@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="wasm_exec.js"></script>
+  <script type="module" src="panel.js"></script>
+</head>
+<body>
+  <header class="brand">
+    <div class="mark" aria-hidden="true">S</div>
+    <div><h1>Shadow</h1><p>Browser workflows</p></div>
+  </header>
+  <main>
+    <p id="scope" class="scope">Checking the active page…</p>
+    <p id="message" role="alert" hidden></p>
+
+    <section aria-labelledby="teach-heading">
+      <h2 id="teach-heading">Teach</h2>
+      <div id="teach-start">
+        <p class="help">Demonstrate a task on a trusted local page. Then use the on-page toolbar to select an outcome and stop recording.</p>
+        <label class="option"><input id="capture" type="checkbox"> Include text field edit metadata</label>
+        <p class="help">Shadow records named buttons and opted-in field edits. Use nonsensitive labels and outcomes.</p>
+        <button id="start" type="button" disabled>Start recording</button>
+      </div>
+      <div id="teach-active" class="row" hidden>
+        <button id="stop" type="button" class="secondary">Stop recording</button>
+        <button id="discard-active" type="button" class="secondary">Discard</button>
+      </div>
+      <form id="review" hidden>
+        <details open><summary>Observed demonstration</summary><ol id="events"></ol></details>
+        <label for="name">Workflow name</label>
+        <input id="name" type="text" maxlength="100" required>
+        <label for="basis">Verify the named outcome against</label>
+        <select id="basis"></select>
+        <label id="expected-label" for="expected">Expected visible text</label>
+        <input id="expected" type="text" maxlength="512">
+        <p id="outcome-name" class="help"></p>
+        <button type="submit" id="compile">Compile workflow</button>
+        <div id="approval" hidden>
+          <h3>Workflow preview</h3>
+          <ol id="plan-preview"></ol>
+          <label class="option"><input id="grant" type="checkbox"> Approve the listed interactions and outcome check on this page</label>
+          <button id="save" type="button" disabled>Approve and save</button>
+        </div>
+        <button id="discard" type="button" class="secondary">Discard demonstration</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="run-heading">
+      <h2 id="run-heading">Run</h2>
+      <p id="empty-workflows" class="help">No saved workflows yet.</p>
+      <form id="run" hidden>
+        <label for="workflow">Saved workflow</label>
+        <select id="workflow"></select>
+        <p id="workflow-scope" class="help"></p>
+        <div id="inputs"></div>
+        <p class="help">Keep this popup open while Shadow runs.</p>
+        <div class="row">
+          <button id="run-button" type="submit" disabled>Run workflow</button>
+          <button id="cancel" type="button" class="danger" hidden>Emergency stop</button>
+        </div>
+      </form>
+      <p id="progress" role="status"></p>
+    </section>
+
+    <section aria-labelledby="history-heading">
+      <h2 id="history-heading">Run history</h2>
+      <p id="empty-history" class="help">Completed and interrupted runs appear here.</p>
+      <ol id="history"></ol>
+    </section>
+  </main>
+</body>
+</html>

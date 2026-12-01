@@ -1,0 +1,82 @@
+# Shadow system design
+
+Shadow turns an approved demonstration into a versioned workflow and verifies the result of replay. The first supported environment is Kubuntu Wayland. The Chrome extension handles single-page browser tasks, and the desktop workspace handles guided file copies. These are separate adapters and stores behind the same Go execution state machine.
+
+## System context
+
+```text
+               User
+                 |
+       +---------+----------+
+       |                    |
+ Chrome extension      Desktop workspace
+ record, review, run   teach, review, run, activity
+       |                    |
+       | Go via WASM        | GTK/WebKit host → private stdio → Go
+       +---------+----------+
+                 |
+          Shared workflow core
+    compile → approve → bind → interpret → verify
+       |           |                         |
+  browser DOM   local file adapter        planned adapters
+       |           |                  portals · API · native UI
+ browser store   SQLite
+```
+
+The browser and desktop surfaces currently start local runs. Planned scheduler, companion, and developer surfaces will submit the same bounded requests to an authenticated runtime. Their transports should confer access to a named capability and workflow revision.
+
+## Ownership and boundaries
+
+- **Clients** own interaction, consent, input collection and status presentation. They display approved scope and expected outcomes before approval. They never map a page label or an assistant response to executable code.
+- **Observation and normalization** own recording sessions and capture policy. Current observation is a volatile, active-document browser log and a guided file example. Future native observation will activate permission-scoped OS APIs, redact before persistence, and make dropped events visible so an incomplete trace cannot silently compile.
+- **Compiler** owns the transition from examples to plans. Current compilation infers explicit prompts from eligible browser edits and builds a two-filename operation from a copy example. Future compilation can compare demonstrations and propose branches or semantic locator changes. Proposed generalizations require scope analysis, repeatable tests and user review.
+- **Policy and planning** own versioned contracts, input validation, per-action requirements and approval binding. A digest commits to canonical workflow content and local scope. Negotiation checks the actual adapter capabilities before dispatch. Higher-risk integrations will need authorization policies with revocation and operation-specific confirmation.
+- **Interpreter** owns execution order and state transitions. Adapter hosts handle cancellation, deadlines and I/O. The interpreter runs a precondition, advances through typed operations, then runs a separate verification operation. Browser and desktop tests exercise the same transitions.
+- **Adapters** resolve resources, apply platform constraints, dispatch the effect, and obtain the evidence required by the contract. They must recheck the execution boundary at I/O time. Browser limits bind origin, path and exact document. The file adapter binds an open directory and permits plain basenames, publishes without overwriting, and independently reads the destination.
+- **Persistence** owns approved revisions, run status and evidence metadata. Chrome uses extension-local storage. The desktop uses a private SQLite database with migrations, WAL, foreign keys and bounded recent history. The workflows table stores the approved name, folder identity, digest and creation time. The runs table links each attempt to a workflow and stores status, reason and timestamps. Each backend request opens this store under one local lock. A persistent service becomes worthwhile when multiple clients need concurrent queries or background operations. Run-time filename inputs and browser text are transient. Direct interoperability and a shared workflow library are future work.
+
+## Request lifecycle
+
+1. **Teach.** Start a scoped recording or choose a sample. Normalize observed facts and represent parameter candidates separately. Avoid storing example values when a prompt is enough.
+2. **Compile and approve.** Resolve a named workflow, inputs, effects and expected outcomes. Validate the schema and bind approval to its revision and scope. Teaching and approval are read-only with respect to the target application and files.
+3. **Prepare.** Load the approved revision, bind inputs, check adapter capabilities, verify the active resource and take a run lock. Reject a changed folder identity, missing capability or unexpected input before an effect.
+4. **Run.** Persist the operation state before dispatch. Report scoped progress. Treat observable refusals and ambiguous outcomes as failures or as interruptions that require inspection. Cancel future operations and stop in-progress effects at their adapter-defined safe point.
+5. **Verify and conclude.** Observe the outcome separately. The browser checks that a previously unmatched DOM outcome becomes true. The file run compares the published file against the digest of source bytes read during copy. Keep the final status and safe diagnostic metadata in history.
+
+## Adapter contracts and portability
+
+The [action protocol](ACTION_PROTOCOL.md) is the contract between workflow semantics and host I/O. An adapter needs a versioned identity, supported actions, resource binding rules, predictable result codes, and conformance evidence. A platform label alone says little about whether an operation is available. For example, browser replay and Wayland screen capture have different permissions and failure conditions.
+
+A portable version should refer to semantic resources such as a selected documents folder or browser application. Device-local bindings map each reference to a real URI, directory identity or app. Current local approval digests intentionally bind concrete resources, so moving one to another machine requires rebinding and approval. Compatibility checks should report missing capabilities and ask the user to map resources before a portable plan can run. The targets and tested support order are in [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md).
+
+## Reliability, ordering and recovery
+
+- A local run has a single owner. The extension uses a scoped lock and desktop execution uses a filesystem lock around the SQLite journal. Interrupted rows are marked when another owner safely opens the journal.
+- There is no atomic transaction spanning a browser click or file publication and the journal. A crash after dispatch may leave a real effect with no terminal record. Recovery needs an independent read-back or a human decision before retrying.
+- Reads may retry with a bounded deadline when results can arrive later. Effects require a proof of idempotency or an explicit reconciliation policy before automatic retry. The current browser UI never retries effects. File collision is always a refusal.
+- Future checkpoints need stable operation IDs and a classified effect state. Reversible actions need explicit compensation and proof that their targets have not changed in the meantime. An uncertain effect should pause instead of running a blind undo.
+- Keep an event timeline with run, workflow revision, step and adapter identifiers as evidence needs increase. Start with a local journal. Structured diagnostic exports should omit sensitive payloads. Add benchmarks for startup, step latency, refusal and verification cost under reproducible workloads.
+
+## Trust, privacy and resource safety
+
+The trusted base is the packaged UI, local execution host, Go runtime and local profile. Web pages, labels, model output, imported plans and remote devices are untrusted at their boundaries. Current browser access is temporary and active-tab scoped. The desktop renders only bundled code on an internal scheme and uses bounded subprocess messages. File operations begin at the approved directory descriptor and never replace an existing entry.
+
+Future approval and secret storage should use OS facilities and avoid general shell access. Untrusted providers need sandboxing and least-privilege transport. Encrypt sensitive artifacts and use explicit retention controls where long-lived capture is needed. Ability to read a local resource does not grant authority to share it. See the [threat model](THREAT_MODEL.md) and [privacy policy](PRIVACY.md).
+
+## Planned subsystems
+
+- **Scheduling and triggers.** A local host owns schedules and approved events. Trigger admission should deduplicate within a bounded window, surface pending approvals and run the normal interpreter. A background trigger should carry the same approved revision and input policy as a manual request.
+- **Local intelligence.** A provider interface proposes drafts, parameter generalizations, corrections or alternate plans. Treat structured provider results as untrusted data and validate them before review. Keep ordinary successful execution deterministic. Discovery should use opt-in, bounded summaries with retention controls. Approved corrections create new versions and preserve old test results.
+- **Device execution.** Begin with explicit public-key pairing and capability advertisements. Assign a run to one eligible device with a short-lived lease. Keep plain workflow and artifact access local where possible, authenticate commands and bind them to device, run and revision. Transfer approved artifacts separately from control messages, with integrity checks and expiry. A disconnect after a possible effect requires reconciliation before reassignment.
+- **Ecosystem.** A future CLI, local API, MCP surface and SDK can invoke individually authorized workflows. A registry, remote relay and backup remain optional. Imports require version compatibility, schema validation, capability and permission checks, and local approval. Gate releases on native and browser conformance for each claimed platform.
+
+## Decision records and trade-offs
+
+1. **Go core.** A small dependency-free interpreter serves both a native host and WASM. Hosts own platform APIs and storage. The file adapter's Linux system calls stay in the desktop package.
+2. **Browser MV3.** The extension captures and acts from an explicitly invoked tab. Bundled semantic matching handles a deliberately small vocabulary. Playwright is the acceptance-test driver.
+3. **Local storage first.** The browser and desktop retain their own session histories. SQLite provides transactional local history. A shared runtime service would increase complexity and needs a concrete interoperability requirement.
+4. **Start with bounded effects.** Browser replay is local HTTP only. Native copy avoids overwrite and verifies bytes. Extend capability contracts ahead of page navigation, irreversible writes or high-risk actions.
+5. **OpenAdapt is an optional provider.** Pin and audit it before adoption. Prefer import or bounded stdio operations. Whole-program execution outside Shadow would erase step-level authorization and evidence. See [UPSTREAM.md](UPSTREAM.md).
+6. **Kubuntu desktop shell.** The available GTK and WebKitGTK runtime made a real Wayland app possible with no privileged installation. A short-lived Go backend owns SQLite and filesystem policy. The UI and the backend protocol can be reused in a later Tauri shell. Rust and the WebKitGTK development package are needed for that build path. [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/)
+
+The [implementation status](IMPLEMENTATION_STATUS.md) tracks evidence and the [roadmap](ROADMAP.md) orders the remaining milestones.

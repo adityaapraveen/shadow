@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Shadow
+Comment=Teach, run and inspect local workflows
+Exec=shadow
+Icon=system-run
+Terminal=false
+Categories=Utility;FileTools;
+StartupNotify=true

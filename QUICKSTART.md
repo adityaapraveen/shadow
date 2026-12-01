@@ -1,0 +1,23 @@
+# Try Shadow on Kubuntu
+
+You need Go 1.23 or newer and Chrome with unpacked extension support. Built and tested with Go 1.23.2 and Chrome 154. Run these from the Shadow checkout.
+
+```sh
+sh build.sh
+go run ./cmd/lab
+```
+
+If Go is installed under /usr/local/go on Kubuntu, run the build with GO=/usr/local/go/bin/go and use /usr/local/go/bin/go to start the lab.
+
+1. In Chrome, open chrome://extensions. Enable **Developer mode**, choose **Load unpacked**, then select the checkout's **dist/chromium** folder. Optionally pin Shadow from the Extensions menu.
+2. Open [Shadow Lab](http://127.0.0.1:8765/). Open Shadow from the Extensions menu or with **Ctrl+Shift+Y** if Chrome assigned the shortcut.
+3. Select **Start recording**. On the page, click **Show pending items**.
+4. In the on-page toolbar, select **Pick outcome**, click **Showing pending items**, then select **Stop recording**.
+5. Reopen Shadow. Inspect the recorded action, name it, and select **Compile workflow**. Approve the listed interactions and select **Approve and save**.
+6. Refresh the lab before replaying. Reopen Shadow, choose the saved workflow and select **Run workflow**. Keep the popup open. **Verified** in Run history means the approved text appeared after replay. **Emergency stop** is available while a run is in progress.
+
+For a parameterized workflow, select **Include text field edit metadata** before recording. Type a sample draft title, choose **Preview draft**, and pick the preview outcome. During review choose **Run input · Draft title** for verification. Enter a different title when you replay.
+
+For delayed verification, teach **Choose weekly report**, then **Generate preview**, and pick the report outcome after **Weekly preview ready** appears.
+
+If Chrome does not open Shadow from the shortcut, use the Extensions menu or inspect the assignment at chrome://extensions/shortcuts. If a run reports that its outcome already matches, refresh or reset the page before replaying. Recordings are held by the active document, so stop and save before reloading.

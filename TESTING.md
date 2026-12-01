@@ -1,0 +1,11 @@
+# Testing
+
+- Native Go tests exercise compilation, schema validation, exact workflow approval, scope and capability negotiation, input binding, and execution transitions. A scripted test adapter confirms a refusal stops dispatch before later effects.
+- Browser acceptance installs the shipped manifest into a disposable profile, triggers Chrome's actual toolbar action and drives the popup and page. It records three tasks, reviews the normalized demonstrations, compiles and approves their workflows, runs them and checks page outcomes.
+- Failure cases exercise an already-satisfied outcome, duplicate targets, a renamed control, wrong output, page-scope denial, non-loopback denial, cancellation and a closed popup. It checks profile restart persistence and absence of demonstration and replay field values from local storage.
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for commands and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the tested environment. A new browser or operating system needs its own end-to-end run before it receives a support claim. Cross-document navigation, downloads and durable side effects need their own acceptance tests when implemented.
+
+## Kubuntu desktop coverage
+
+Go tests exercise exact approval binding, changed folder identity, traversal rejection, source and destination symlink refusal, destination collisions, cancellation before publish, mismatched content, and SQLite history across launches. The native acceptance script opens and dismisses the file chooser, supplies a fixture path, and drives the packaged app through teach, approve, run and activity on a clean workspace. The desktop launcher and package contents can be checked through package extraction. Global installation remains a separate check.
