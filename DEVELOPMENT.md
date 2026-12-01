@@ -27,3 +27,5 @@ sh package-desktop.sh
 ```
 
 The desktop backend uses Go with CGo, pkg-config and SQLite development headers. The shell uses system Python with GTK 3 and WebKitGTK 4.1 introspection. The test launches the real GTK window, bridges to the Go executable, and uses a temporary SQLite store and synthetic input. It opens and cancels the native chooser, then injects a fixture path. The cross-folder case exercises the destination chooser as well. Browser and desktop acceptance can run with current user permissions. Packaging and extraction do not require root.
+
+For a downloadable preview, build the committed revision with the instructions in [PREVIEW.md](PREVIEW.md).
