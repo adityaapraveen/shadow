@@ -4,7 +4,7 @@ Shadow starts recording only when you request it from the popup. A page toolbar 
 
 Demonstrations stay in the active document and expire after ten minutes. Saved workflows contain the name, origin, pathname, target labels, input prompts and any approved literal outcome. Query strings, fragments and runtime input values stay out of saved workflow and run history. The current version retains up to 100 approved workflows and 50 recent runs in the browser profile. The browser profile controls local disk access. Removing the extension clears its local extension storage through the browser.
 
-The extension has no model service, telemetry, sync, filesystem adapter or direct network adapter. A page can still perform its own operations when you interact with it. Use the extension on trusted local pages.
+The extension has no model service, telemetry, sync or native filesystem adapter. Its download capability reads an approved same-origin HTTP path on the active local page without cookies or redirects. Only the approved pathname enters the workflow. The payload and the Chrome download identifier stay out of Shadow storage. A page can still perform its own operations when you interact with it. Use the extension on trusted local pages.
 
 ## Desktop workspace
 

@@ -9,3 +9,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for commands and [IMPLEMENTATION_STATUS.md]
 ## Kubuntu desktop coverage
 
 Go tests exercise exact approval binding, changed folder identity, traversal rejection, source and destination symlink refusal, destination collisions, cancellation before publish, mismatched content, and SQLite history across launches. Migration coverage confirms that a v1 workspace keeps its approvals and history, and a saved same-folder workflow still runs. Cross-folder approval checks cover reordered roles, alternate destinations and replacement directory identities. The native acceptance script opens and dismisses the choosers, supplies fixture paths, and drives the packaged app through teach, approve, run and activity on a clean workspace in both modes. The desktop launcher and package contents can be checked through package extraction. Global installation remains a separate check.
+
+
+Download acceptance uses a real browser-managed transfer and a profile-local download directory. It confirms on-disk payload bytes and refusal on changed links and redirects.

@@ -7,16 +7,20 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
 )
 
 const (
-	Click    = "ui.click"
-	Fill     = "ui.fill"
-	Assert   = "ui.assert"
-	MaxSteps = 40
+	Click          = "ui.click"
+	Fill           = "ui.fill"
+	Assert         = "ui.assert"
+	Download       = "browser.download"
+	VerifyDownload = "browser.verify_download"
+	MaxSteps       = 40
 )
 
 type Scope struct {
@@ -35,9 +39,10 @@ type Event struct {
 }
 
 type Outcome struct {
-	Target Target `json:"target"`
-	Text   string `json:"text,omitempty"`
-	Input  string `json:"input,omitempty"`
+	Target       Target `json:"target"`
+	Text         string `json:"text,omitempty"`
+	Input        string `json:"input,omitempty"`
+	DownloadPath string `json:"downloadPath,omitempty"`
 }
 
 type Step struct {
@@ -91,6 +96,12 @@ func (t Target) valid(role string) bool {
 	return t.Role == role && validText(t.Name, 160)
 }
 
+var downloadPathPattern = regexp.MustCompile("^(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\\.(txt|csv|json)$")
+
+func validDownloadPath(resource string) bool {
+	return len(resource) <= 512 && len(path.Base(resource)) <= 120 && downloadPathPattern.MatchString(resource)
+}
+
 func Compile(name string, scope Scope, events []Event, outcome Outcome) (Workflow, error) {
 	w := Workflow{Version: 1, Name: strings.TrimSpace(name), Scope: scope, Outcome: outcome}
 	if len(events) > MaxSteps {
@@ -110,6 +121,9 @@ func Compile(name string, scope Scope, events []Event, outcome Outcome) (Workflo
 		}
 		w.Steps = append(w.Steps, step)
 	}
+	if w.Outcome.DownloadPath != "" {
+		w.Steps = append(w.Steps, Step{Action: Download, Target: w.Outcome.Target})
+	}
 	return w, w.Validate()
 }
 
@@ -122,7 +136,8 @@ func (w Workflow) Validate() error {
 	}
 	inputs := 0
 	outcomeBound := false
-	for _, step := range w.Steps {
+	downloadOutcome := w.Outcome.DownloadPath != ""
+	for index, step := range w.Steps {
 		switch step.Action {
 		case Click:
 			if !step.Target.valid("button") || step.Input != "" {
@@ -134,9 +149,21 @@ func (w Workflow) Validate() error {
 				return errors.New("Invalid text field or input binding.")
 			}
 			outcomeBound = outcomeBound || w.Outcome.Input == step.Input
+		case Download:
+			if !downloadOutcome || index != len(w.Steps)-1 || step.Target != w.Outcome.Target ||
+				!step.Target.valid("link") || step.Input != "" {
+				return errors.New("Place the approved download at the end of the workflow.")
+			}
 		default:
 			return errors.New("Unsupported workflow action.")
 		}
+	}
+	if downloadOutcome {
+		if !validDownloadPath(w.Outcome.DownloadPath) || w.Outcome.Text != "" || w.Outcome.Input != "" ||
+			w.Steps[len(w.Steps)-1].Action != Download {
+			return errors.New("Choose a named link to an approved local text, CSV or JSON download.")
+		}
+		return nil
 	}
 	if !w.Outcome.Target.valid("status") ||
 		(w.Outcome.Input == "" && !validText(w.Outcome.Text, 512)) ||
@@ -169,16 +196,24 @@ func Prepare(w Workflow, digest string, scope Scope, caps []string, inputs map[s
 	if w.Scope != scope {
 		return Plan{}, errors.New("Open the approved page before running this workflow.")
 	}
-	if !slices.Contains(caps, Assert) {
+	verification := Assert
+	plan := Plan{Scope: scope, Verify: w.Outcome.Target, Expected: w.Outcome.Text}
+	if w.Outcome.DownloadPath != "" {
+		verification = VerifyDownload
+		plan.Verification = &Operation{Action: VerifyDownload, Target: w.Outcome.Target}
+	}
+	if !slices.Contains(caps, verification) {
 		return Plan{}, errors.New("The adapter cannot verify this workflow.")
 	}
-	plan := Plan{Scope: scope, Verify: w.Outcome.Target, Expected: w.Outcome.Text}
 	bound := 0
 	for _, step := range w.Steps {
 		if !slices.Contains(caps, step.Action) {
 			return Plan{}, errors.New("The adapter cannot perform a required action.")
 		}
 		op := Operation{Action: step.Action, Target: step.Target}
+		if step.Action == Download {
+			op.Value = w.Outcome.DownloadPath
+		}
 		if step.Input != "" {
 			value, ok := inputs[step.Input]
 			if !ok || !validText(value, 512) {

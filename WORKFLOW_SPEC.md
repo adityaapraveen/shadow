@@ -7,3 +7,6 @@ The compiler derives one prompt per observed eligible text edit. The run binds v
 ## Desktop file copy v1
 
 The versioned desktop definition has a workflow name and one filesystem.copy action. It prompts for a source and destination basename at each run. The host stores source and destination folder bindings using selected absolute paths and local directory identities. The approval digest commits to both roles when the bindings differ. A same-folder workflow uses the original canonical approval payload, so stored approvals remain valid after the SQLite v2 migration. The runtime prepares a file preflight, a copy, and a post-publication SHA-256 verification. The files named during teaching are examples in memory and do not become persistent inputs.
+
+
+A browser workflow can also teach a download as its outcome. The outcome stores the named link and one approved local resource pathname. The compiler emits this download as the final operation. The browser checks the fresh transfer identifier as the postcondition, with no download bytes or identifier in the general run journal.

@@ -10,3 +10,9 @@ The host supplies current scope and capability information. The adapter returns 
 
 - **filesystem.copy** takes two basenames and approved source and destination directory bindings. It reads from the source and stages a private regular file on the destination filesystem, then publishes with an atomic no-replace link. It returns the evidence needed for read-back. An existing entry, including a symlink, is a refusal.
 - **filesystem.verify_copy** checks source and destination availability before a write and independently opens the published file after a write. Post-execution verification checks file identity, length and SHA-256. A possible effect with failed verification remains a failure for inspection.
+
+
+## Browser downloads
+
+- **browser.download** resolves a unique visible link and matches its resource pathname to the approved workflow. The adapter reads a bounded same-origin response without cookies or redirects and starts a new Chrome download.
+- **browser.verify_download** checks Chrome's completion and existence reports for the identifier created by the current run. The identifier and payload are transient. Chrome completion establishes the browser transfer outcome. The acceptance test separately checks the fixture bytes on disk.

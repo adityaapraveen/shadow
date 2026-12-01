@@ -27,6 +27,9 @@ func main() {
 	}
 	fileServer := http.FileServer(http.FS(files))
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /redirect-report.csv", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/weekly-report.csv", http.StatusFound)
+	})
 	mux.Handle("GET /", fileServer)
 	server := &http.Server{
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
