@@ -1,0 +1,31 @@
+# Try a Shadow preview
+
+The [private GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain unsigned Kubuntu amd64 preview builds. Sign in to the repository owner's GitHub account or another account with access. Download the assets and SHA256SUMS into the same folder. Run `sha256sum -c SHA256SUMS` to check the downloads.
+
+## Browser and Dolphin
+
+1. Unzip `shadow-chromium.zip` and load the resulting **chromium** folder as an unpacked extension at `chrome://extensions`. Chrome requires **Developer mode** for unpacked extensions.
+2. Make the lab executable and run it.
+
+   ```sh
+   chmod +x shadow-lab-linux-amd64
+   ./shadow-lab-linux-amd64
+   ```
+
+3. Open [Shadow Lab](http://127.0.0.1:8765/), start recording and choose **Pick outcome**, then **Download weekly report**. Stop and reopen Shadow.
+4. Choose **Show the completed download in the file manager**, compile and approve the workflow, then run it. Chrome verifies the transfer and asks your local file manager to show the downloaded file. On Kubuntu, Dolphin is the expected file manager.
+
+The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the native file manager.
+
+## Kubuntu desktop workspace
+
+Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
+
+```sh
+dpkg-deb -x shadow_0.3.0_amd64.deb ./shadow-preview
+./shadow-preview/usr/bin/shadow
+```
+
+## Build a preview
+
+Run `sh package-preview.sh dist/preview-new` on Kubuntu. The script builds the committed Git revision and writes the checksummed assets. The build commands and system dependencies are in [DEVELOPMENT.md](DEVELOPMENT.md). Attach the artifacts to a prerelease tagged at that commit.
