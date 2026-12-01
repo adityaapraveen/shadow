@@ -8,4 +8,4 @@
 
 ## GitHub checkpoints
 
-Commit small, coherent milestones and push each verified checkpoint to the Shadow project's personal GitHub remote. Include the checks that passed and record any verification gaps in implementation status. Keep generated packages and local test data out of commits.
+Commit small, coherent milestones on feature branches and push them to the Shadow project's personal GitHub remote. Open one pull request per small feature, include the verification results, and merge after required checks pass and actionable reviews are resolved. Synchronize local main after each merge. Keep generated packages and local test data out of commits.

@@ -10,7 +10,7 @@ func TestCompileAndPrepare(t *testing.T) {
 		{"edit", Target{"textbox", "Title"}},
 		{"click", Target{"button", "Save"}},
 	}
-	w, err := Compile("Save draft", scope, events, Outcome{Target{"status", "Draft"}, "", "input1"})
+	w, err := Compile("Save draft", scope, events, Outcome{Target: Target{"status", "Draft"}, Input: "input1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestRejectsScopesAndUnsupportedActions(t *testing.T) {
 			t.Errorf("accepted %s", origin)
 		}
 	}
-	if _, err := Compile("unknown", Scope{"http://localhost", "/"}, []Event{{"shell", Target{"button", "Run"}}}, Outcome{Target{"status", "Result"}, "Done", ""}); err == nil {
+	if _, err := Compile("unknown", Scope{"http://localhost", "/"}, []Event{{"shell", Target{"button", "Run"}}}, Outcome{Target: Target{"status", "Result"}, Text: "Done"}); err == nil {
 		t.Fatal("compiled an unsupported action")
 	}
 }
@@ -127,5 +127,44 @@ func TestAdapterRefusalStopsBeforeLaterEffects(t *testing.T) {
 	if len(adapter.actions) != 2 || adapter.actions[0].Action != Assert ||
 		adapter.actions[1].Target.Name != "Choose report" {
 		t.Fatalf("incorrect dispatched operations: %+v", adapter.actions)
+	}
+}
+
+func TestDownloadOutcomeBindsPathAndVerification(t *testing.T) {
+	scope := Scope{"http://127.0.0.1:8765", "/"}
+	target := Target{"link", "Download weekly report"}
+	outcome := Outcome{Target: target, DownloadPath: "/reports/weekly.csv"}
+	workflow, err := Compile("Download report", scope, nil, outcome)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := Approve(workflow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := Prepare(workflow, digest, scope, []string{Download, VerifyDownload}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Steps) != 1 || plan.Steps[0].Action != Download || plan.Steps[0].Value != outcome.DownloadPath ||
+		plan.Verification == nil || plan.Verification.Action != VerifyDownload {
+		t.Fatalf("unexpected download plan: %+v", plan)
+	}
+	if _, err := Prepare(workflow, digest, scope, []string{Download, Assert}, nil); err == nil {
+		t.Fatal("missing download verifier accepted")
+	}
+	workflow.Outcome.DownloadPath = "/reports/other.csv"
+	if _, err := Prepare(workflow, digest, scope, []string{Download, VerifyDownload}, nil); err == nil {
+		t.Fatal("changed report accepted against the original approval")
+	}
+	workflow.Steps = append(workflow.Steps, Step{Action: Download, Target: target})
+	if workflow.Validate() == nil {
+		t.Fatal("more than one download accepted")
+	}
+	for _, resource := range []string{"//example.test/report.csv", "/../report.csv", "/report.csv?token=abc", "/report.html", "report.csv"} {
+		outcome.DownloadPath = resource
+		if _, err := Compile("Download report", scope, nil, outcome); err == nil {
+			t.Errorf("accepted unsupported resource %q", resource)
+		}
 	}
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -163,12 +163,19 @@ const tasks = [
 test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   const lab = await startLab();
   const profile = await mkdtemp(join(tmpdir(), "shadow-browser-"));
+  const downloads = join(profile, "fixture-downloads");
+  await mkdir(downloads);
+  await mkdir(join(profile, "Default"));
+  await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({
+    download: { default_directory: downloads, prompt_for_download: false, directory_upgrade: true },
+  }));
   let context, root, page, extension;
   const launch = async () => {
     const headed = process.env.SHADOW_HEADED !== "0";
     context = await chromium.launchPersistentContext(profile, {
       channel: "chromium",
       executablePath: process.env.SHADOW_BROWSER,
+      downloadsPath: downloads,
       headless: !headed,
       chromiumSandbox: true,
       ignoreDefaultArgs: ["--disable-extensions"],
@@ -182,10 +189,11 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
     ({ id: extension } = await root.send("Extensions.loadUnpacked", { path: resolve("dist/chromium") }));
     page = context.pages()[0];
     await page.goto(lab.origin);
+    await root.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
     t.diagnostic((await root.send("Browser.getVersion")).product + (headed ? " headed" : " headless"));
   };
-  async function teach(task) {
-    await page.goto(lab.origin);
+  async function teach(task, query = "") {
+    await page.goto(lab.origin + "/" + query);
     const panel = await openPanel(root, page, extension);
     if (task.input) await panel.click("#capture");
     await panel.click("#start").catch((error) => {
@@ -194,13 +202,13 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
     await panel.close();
     await indicatorControl(context, page, "Pause");
     await indicatorControl(context, page, "Resume");
-    await task.record(page);
+    if (task.record) await task.record(page);
     await indicatorControl(context, page, "Pick outcome");
-    await page.getByRole("status", { name: task.outcome }).click();
+    await page.getByRole(task.download ? "link" : "status", { name: task.outcome }).click();
     await indicatorControl(context, page, "Stop recording");
     const review = await openPanel(root, page, extension);
     await review.waitFor("#review");
-    assert.match(await review.text("#events"), /Click/);
+    if (!task.download) assert.match(await review.text("#events"), /Click/);
     assert.doesNotMatch(await review.text("#events"), /Teaching-only secret/);
     await review.set("#name", task.name);
     if (task.input) await review.set("#basis", "input1");
@@ -239,6 +247,30 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         await panel.close();
       });
     }
+    await t.test("download workflows verify a new file and refuse changed or redirected links", async () => {
+      const task = { name: "Download my report", outcome: "Download weekly report", download: true };
+      const id = await teach(task);
+      assert.deepEqual(await readdir(downloads), [], "Teaching must not download the report");
+      const panel = await startRun(task, id);
+      await status(panel, "Verified");
+      const written = await readdir(downloads);
+      assert.equal(written.length, 1);
+      assert.match(written[0], /\.csv$/);
+      assert.match(await readFile(join(downloads, written[0]), "utf8"), /Review outline,pending/);
+      assert.doesNotMatch(JSON.stringify(await panel.storage()), /Review outline,pending|blob:chrome-extension/);
+      await panel.close();
+      const changed = await startRun(task, id, "?download=changed");
+      await status(changed, "Failed");
+      assert.match(await changed.text("#message"), /link changed/);
+      await changed.close();
+
+      const redirectTask = { ...task, name: "Refuse a redirect" };
+      const redirectId = await teach(redirectTask, "?download=redirect");
+      const redirect = await startRun(redirectTask, redirectId, "?download=redirect");
+      await status(redirect, "Failed");
+      assert.deepEqual(await readdir(downloads), written, "Unsafe replay must not create a download");
+      await redirect.close();
+    });
     await t.test("stale outcomes, ambiguous targets and wrong results fail", async () => {
       const task = tasks[0];
       const initial = await startRun(task, ids[0]);

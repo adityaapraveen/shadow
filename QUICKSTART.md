@@ -21,3 +21,10 @@ For a parameterized workflow, select **Include text field edit metadata** before
 For delayed verification, teach **Choose weekly report**, then **Generate preview**, and pick the report outcome after **Weekly preview ready** appears.
 
 If Chrome does not open Shadow from the shortcut, use the Extensions menu or inspect the assignment at chrome://extensions/shortcuts. If a run reports that its outcome already matches, refresh or reset the page before replaying. Recordings are held by the active document, so stop and save before reloading.
+
+
+## Teach a download
+
+Start recording on Shadow Lab, choose **Pick outcome**, then choose **Download weekly report** and stop recording. Review the specific approved download path before saving. Replay places a new file in Chrome's download folder and checks that Chrome completed this particular transfer. The packaged extension declares Chrome's Downloads permission for this feature.
+
+Only same-origin local HTTP links with an explicit download attribute and a supported text, CSV or JSON path are supported. The link stays subject to Chrome's download protections. Shadow refuses redirects, authenticated fetches and payloads larger than 1 MiB. Chrome can choose a unique filename if the destination already exists.

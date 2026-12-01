@@ -32,6 +32,12 @@ Browser results were 8 passes including the parent suite and 7 subtests. The nat
 
 SQLite schema v2 was exercised against a database created and used by the previous GitHub checkpoint. The saved approval and prior run survived, a new copy verified using the original approval, and SQLite integrity checks passed. Go tests and vet passed, and Chrome reported all eight regression tests passing.
 
+## Browser download checkpoint
+
+**TESTED on Kubuntu Wayland and Chrome 154.** The extension teaches a visible local report link without starting a download during review. A run reads the approved same-origin path, starts a new Chrome download and checks that transfer's completion. Browser acceptance separately checked the downloaded CSV bytes and refused changed link targets and redirects. Go tests, vet and all nine browser test results passed.
+
+The first download capability accepts up to 1 MiB of local text, CSV or JSON. It uses Chrome's Downloads permission and leaves filename collision handling to Chrome. A native file manager handoff is a separate checkpoint.
+
 ## Later milestones
 - **P1 reliability and portability.** NOT_STARTED. Add correction versions, independent read-back, checkpoints and compensation. Validate Kubuntu X11, then Windows and macOS after the Kubuntu support baseline.
 - **P2 models, discovery, mobile and devices.** NOT_STARTED. No OS adapter, OpenAdapt provider, model provider, scheduling, device pairing, MCP or companion app is included.

@@ -1,4 +1,5 @@
 import { activePage, capabilities, connect, dispatch, loadRuntime, wait } from "./browser.js";
+import { downloadCapabilities, downloadSession } from "./download.js";
 
 const field = (id) => document.getElementById(id);
 const message = field("message");
@@ -23,6 +24,9 @@ const errors = {
   recording_active: "Discard or save the recording on this page before replaying.",
   interrupted: "The run was interrupted. Inspect the page before running again.",
   cancelled: "Stopped. Any action already delivered may have taken effect.",
+  download_target_changed: "The download link changed. Teach the updated download before running it.",
+  download_failed: "Chrome could not complete the approved download.",
+  download_too_large: "The download is larger than the 1 MiB limit.",
 };
 
 let call;
@@ -70,7 +74,9 @@ function changedDraft() {
   field("approval").hidden = true;
   field("grant").checked = false;
   field("save").disabled = true;
-  expected.hidden = field("expected-label").hidden = basis.value !== "literal";
+  const download = !!demonstration?.outcome?.downloadPath;
+  basis.hidden = field("basis-label").hidden = download;
+  expected.hidden = field("expected-label").hidden = download || basis.value !== "literal";
 }
 
 function showDemonstration(recording) {
@@ -185,7 +191,7 @@ async function runWorkflow(item, inputs, signal) {
     if (signal.aborted) return;
     const plan = call({
       op: "prepare", workflow: item.workflow, digest: item.digest,
-      scope: page.scope, capabilities, inputs,
+      scope: page.scope, capabilities: chrome.downloads ? [...capabilities, ...downloadCapabilities] : capabilities, inputs,
     });
     const run = {
       id: crypto.randomUUID(), workflowId: item.id, name: item.workflow.name,
@@ -194,26 +200,40 @@ async function runWorkflow(item, inputs, signal) {
     const advance = (result) => {
       run.state = call({ op: "advance", plan, state: run.state, result });
     };
-    while (runningStates.includes(run.state.status)) {
-      await persist(run);
-      field("progress").textContent = labelState(run.state, run.total);
-      const operation = call({ op: "next", plan, state: run.state });
-      if (run.state.status === "verifying") {
-        const deadline = performance.now() + 5_000;
-        while (run.state.status === "verifying") {
-          if (performance.now() >= deadline) {
-            advance("timeout");
-            break;
-          }
-          const result = await dispatch(send, operation, signal);
-          advance(signal.aborted ? "cancelled" : result);
-          if (run.state.status === "verifying") await wait(100, signal);
-        }
-      } else {
-        const result = await dispatch(send, operation, signal);
-        advance(signal.aborted ? "cancelled" : result);
-        if (runningStates.includes(run.state.status)) await wait(150, signal);
+    const download = downloadSession(send, signal);
+    const execute = async (operation) => {
+      if (signal.aborted) return "cancelled";
+      if (!downloadCapabilities.includes(operation.action)) return dispatch(send, operation, signal);
+      try {
+        return await download.execute(operation, run.state.status);
+      } catch {
+        return "download_failed";
       }
+    };
+    try {
+      while (runningStates.includes(run.state.status)) {
+        await persist(run);
+        field("progress").textContent = labelState(run.state, run.total);
+        const operation = call({ op: "next", plan, state: run.state });
+        if (run.state.status === "verifying") {
+          const deadline = performance.now() + 5_000;
+          while (run.state.status === "verifying") {
+            if (performance.now() >= deadline) {
+              advance("timeout");
+              break;
+            }
+            const result = await execute(operation);
+            advance(signal.aborted ? "cancelled" : result);
+            if (run.state.status === "verifying") await wait(100, signal);
+          }
+        } else {
+          const result = await execute(operation);
+          advance(signal.aborted ? "cancelled" : result);
+          if (runningStates.includes(run.state.status)) await wait(150, signal);
+        }
+      }
+    } finally {
+      await download.close(run.state.status);
     }
     await persist(run);
     field("progress").textContent = labelState(run.state, run.total);
@@ -238,8 +258,13 @@ for (const id of ["name", "basis", "expected"]) field(id).addEventListener("inpu
 field("grant").addEventListener("input", () => { field("save").disabled = !draft || !field("grant").checked; });
 review.addEventListener("submit", handle(() => {
   const outcome = { target: demonstration.outcome.target };
-  if (basis.value === "literal") outcome.text = expected.value.trim().replace(/\s+/gu, " ");
-  else outcome.input = basis.value;
+  if (demonstration.outcome.downloadPath) {
+    outcome.downloadPath = demonstration.outcome.downloadPath;
+  } else if (basis.value === "literal") {
+    outcome.text = expected.value.trim().replace(/\s+/gu, " ");
+  } else {
+    outcome.input = basis.value;
+  }
   draft = call({
     op: "compile", name: field("name").value, scope: page.scope,
     events: demonstration.events, outcome,
@@ -247,11 +272,17 @@ review.addEventListener("submit", handle(() => {
   const list = field("plan-preview");
   list.replaceChildren();
   for (const step of draft.steps) {
-    addLine(list, step.input
-      ? "Fill " + step.target.name + " using a prompted value"
-      : "Click " + step.target.name);
+    if (step.action === "browser.download") {
+      addLine(list, "Download " + outcome.downloadPath + " to Chrome’s download folder");
+    } else {
+      addLine(list, step.input
+        ? "Fill " + step.target.name + " using a prompted value"
+        : "Click " + step.target.name);
+    }
   }
-  addLine(list, "Verify " + outcome.target.name + " equals " + (outcome.text ?? "the selected run input"));
+  addLine(list, outcome.downloadPath
+    ? "Verify Chrome completed this download"
+    : "Verify " + outcome.target.name + " equals " + (outcome.text ?? "the selected run input"));
   field("approval").hidden = false;
   field("grant").checked = false;
   field("save").disabled = true;

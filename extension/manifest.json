@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Shadow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Teach and verify repeatable tasks on trusted local web pages.",
   "minimum_chrome_version": "120",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "downloads"
   ],
   "action": {
     "default_popup": "panel.html",

@@ -20,7 +20,7 @@
     <section aria-labelledby="teach-heading">
       <h2 id="teach-heading">Teach</h2>
       <div id="teach-start">
-        <p class="help">Demonstrate a task on a trusted local page. Then use the on-page toolbar to select an outcome and stop recording.</p>
+        <p class="help">Demonstrate a task on a trusted local page. Then use the on-page toolbar to pick a visible result or a local download link.</p>
         <label class="option"><input id="capture" type="checkbox"> Include text field edit metadata</label>
         <p class="help">Shadow records named buttons and opted-in field edits. Use nonsensitive labels and outcomes.</p>
         <button id="start" type="button" disabled>Start recording</button>
@@ -33,7 +33,7 @@
         <details open><summary>Observed demonstration</summary><ol id="events"></ol></details>
         <label for="name">Workflow name</label>
         <input id="name" type="text" maxlength="100" required>
-        <label for="basis">Verify the named outcome against</label>
+        <label id="basis-label" for="basis">Verify the named outcome against</label>
         <select id="basis"></select>
         <label id="expected-label" for="expected">Expected visible text</label>
         <input id="expected" type="text" maxlength="512">

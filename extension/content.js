@@ -5,13 +5,16 @@
   const buttonSelector = 'button[type="button"]';
   const fieldSelector = 'input[type="text"][autocomplete="off"]';
   const statusSelector = '[role="status"][aria-label], output[aria-label]';
-  const selectors = { button: buttonSelector, textbox: fieldSelector, status: statusSelector };
+  const downloadSelector = 'a[href][download]';
+  const selectors = { button: buttonSelector, textbox: fieldSelector, status: statusSelector, link: downloadSelector };
+  const downloadTypes = { txt: "text/plain", csv: "text/csv", json: "application/json" };
+  const maxDownloadBytes = 1_048_576;
   const normalize = (value) => (value ?? "").replace(/\s+/gu, " ").trim();
   const bounded = (value, max) => new TextEncoder().encode(value).length <= max;
   const roleName = (element, role) => {
     const aria = normalize(element.getAttribute("aria-label"));
     if (aria) return aria;
-    if (role === "button") return normalize(element.innerText);
+    if (role === "button" || role === "link") return normalize(element.innerText);
     if (role === "textbox") {
       return normalize(Array.from(element.labels ?? [], (label) => label.innerText).join(" "));
     }
@@ -30,6 +33,16 @@
   let overlay;
   let expiry;
   let limit;
+
+  function downloadPath(anchor) {
+    if (!URL.canParse(anchor.href)) return "";
+    const url = new URL(anchor.href);
+    const filename = url.pathname.split("/").at(-1);
+    if (url.origin !== location.origin || url.username || url.password || url.search || url.hash ||
+        url.pathname.length > 512 || filename.length > 120 ||
+        !/^(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\.(txt|csv|json)$/u.test(url.pathname)) return "";
+    return url.pathname;
+  }
 
   function removeOverlay() {
     overlay?.remove();
@@ -65,7 +78,7 @@
     label.textContent = {
       recording: "● Shadow is recording",
       paused: "Shadow is paused",
-      picking: "Click a named outcome on this page",
+      picking: "Click a visible outcome or download link",
     }[recording.mode];
     bar.append(label);
     const control = (text, action) => {
@@ -126,6 +139,14 @@
       if (target && text && bounded(text, 512)) {
         recording.outcome = { target, text };
         setMode("recording");
+        return;
+      }
+      const anchor = event.target.closest(downloadSelector);
+      const link = anchor && visible(anchor) && targetOf(anchor, "link");
+      const resource = link && downloadPath(anchor);
+      if (resource) {
+        recording.outcome = { target: link, downloadPath: resource };
+        setMode("recording");
       }
       return;
     }
@@ -145,9 +166,9 @@
 
   addEventListener("pagehide", reset);
 
-  function execute(operation) {
+  async function execute(operation, deadline) {
     const { action, target, value } = operation;
-    const roles = { "ui.click": "button", "ui.fill": "textbox", "ui.assert": "status" };
+    const roles = { "ui.click": "button", "ui.fill": "textbox", "ui.assert": "status", "browser.download": "link" };
     if (!Object.hasOwn(roles, action) || roles[action] !== target.role) return "unsupported";
     const elements = [...document.querySelectorAll(selectors[target.role])].filter(
       (element) => visible(element) && roleName(element, target.role) === target.name,
@@ -156,6 +177,10 @@
     const [element] = elements;
     if (!element) return "absent";
     if (action === "ui.assert") return normalize(element.innerText) === value ? "match" : "mismatch";
+    if (action === "browser.download") {
+      if (downloadPath(element) !== value) return "download_target_changed";
+      return fetchDownload(value, deadline);
+    }
     if (element.matches(":disabled, [aria-disabled='true'], [readonly]")) return "disabled";
     if (action === "ui.click") {
       element.click();
@@ -167,6 +192,51 @@
       element.dispatchEvent(new Event("change", { bubbles: true }));
     }
     return "ok";
+  }
+
+  async function fetchDownload(resource, deadline) {
+    const filename = resource.split("/").at(-1);
+    const mime = downloadTypes[filename.split(".").at(-1)];
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return "timeout";
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remaining);
+    try {
+      const response = await fetch(new URL(resource, location.origin), {
+        mode: "same-origin", credentials: "omit", redirect: "error",
+        cache: "no-store", signal: controller.signal,
+      });
+      const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (response.status !== 200 || type !== mime || !response.body) return "download_failed";
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > maxDownloadBytes) return "download_too_large";
+        chunks.push(value);
+      }
+      // Keep transport values out of persisted workflow data and history.
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      let binary = "";
+      for (let index = 0; index < bytes.length; index += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
+      }
+      return { encoded: btoa(binary), mime };
+    } catch {
+      return controller.signal.aborted ? "timeout" : "download_failed";
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
   }
 
   chrome.runtime.onMessage.addListener((request, sender, respond) => {
@@ -195,8 +265,11 @@
         respond({ value: "timeout" });
         return;
       }
-      respond({ value: execute(request.operation) });
-      return;
+      execute(request.operation, request.deadline).then(
+        (value) => respond({ value }),
+        () => respond({ value: "interrupted" }),
+      );
+      return true;
     } else if (request.kind !== "inspect") {
       return;
     }

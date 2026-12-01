@@ -3,6 +3,8 @@ const setStatus = (label, text) => {
   document.querySelector('[aria-label="' + label + '"]').textContent = text;
 };
 const faults = new URLSearchParams(location.search);
+if (faults.get("download") === "changed") byId("report-download").href = "/another-report.csv";
+if (faults.get("download") === "redirect") byId("report-download").href = "/redirect-report.csv";
 if (faults.has("duplicate")) {
   const duplicate = byId("pending").cloneNode(true);
   duplicate.id = "another-pending-button";
