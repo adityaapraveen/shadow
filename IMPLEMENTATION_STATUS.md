@@ -36,7 +36,11 @@ SQLite schema v2 was exercised against a database created and used by the previo
 
 **TESTED on Kubuntu Wayland and Chrome 154.** The extension teaches a visible local report link without starting a download during review. A run reads the approved same-origin path, starts a new Chrome download and checks that transfer's completion. Browser acceptance separately checked the downloaded CSV bytes and refused changed link targets and redirects. Go tests, vet and all nine browser test results passed.
 
-The first download capability accepts up to 1 MiB of local text, CSV or JSON. It uses Chrome's Downloads permission and leaves filename collision handling to Chrome. A native file manager handoff is a separate checkpoint.
+The first download capability accepts up to 1 MiB of local text, CSV or JSON. It uses Chrome's Downloads permission and leaves filename collision handling to Chrome. The optional native file manager handoff is covered below.
+
+## Chrome-to-Dolphin checkpoint
+
+**TESTED on Kubuntu Wayland with Chrome 154 and Dolphin 23.08.5.** The workflow verified a new Chrome download, recorded the result, and sent its exact file URI to Dolphin's ShowItems D-Bus API. The isolated test used Chrome's native download delegate, compared the actual CSV bytes and reopened Shadow to confirm the verified run and handoff history. All ten browser test results passed, along with Go tests and vet. The automated check confirms the request to Dolphin. Visual selection and the standard session portal route remain unverified.
 
 ## Later milestones
 - **P1 reliability and portability.** NOT_STARTED. Add correction versions, independent read-back, checkpoints and compensation. Validate Kubuntu X11, then Windows and macOS after the Kubuntu support baseline.

@@ -1,5 +1,5 @@
 import { activePage, capabilities, connect, dispatch, loadRuntime, wait } from "./browser.js";
-import { downloadCapabilities, downloadSession } from "./download.js";
+import { downloadCapabilities, downloadSession, revealDownload } from "./download.js";
 
 const field = (id) => document.getElementById(id);
 const message = field("message");
@@ -27,6 +27,13 @@ const errors = {
   download_target_changed: "The download link changed. Teach the updated download before running it.",
   download_failed: "Chrome could not complete the approved download.",
   download_too_large: "The download is larger than the 1 MiB limit.",
+};
+
+const handoffLabels = {
+  pending: "File manager handoff started.",
+  requested: "Chrome was asked to show the download in the file manager.",
+  failed: "The download is verified. Shadow could not request file manager handoff.",
+  cancelled: "The download is verified. File manager handoff was stopped.",
 };
 
 let call;
@@ -75,6 +82,7 @@ function changedDraft() {
   field("grant").checked = false;
   field("save").disabled = true;
   const download = !!demonstration?.outcome?.downloadPath;
+  field("reveal-label").hidden = !download;
   basis.hidden = field("basis-label").hidden = download;
   expected.hidden = field("expected-label").hidden = download || basis.value !== "literal";
 }
@@ -89,6 +97,7 @@ function showDemonstration(recording) {
   field("run-button").disabled = !page || !!abort || recordingMode !== "idle";
   if (recording.mode !== "stopped") return;
   demonstration = recording;
+  field("reveal-download").checked = false;
   changedDraft();
   field("events").replaceChildren();
   basis.replaceChildren(option("Literal text", "literal"));
@@ -122,6 +131,7 @@ function showInputs() {
   if (!item) return;
   const { workflow } = item;
   field("workflow-scope").textContent = workflow.scope.origin + workflow.scope.path;
+  field("workflow-handoff").hidden = !workflow.outcome.revealDownload;
   for (const step of workflow.steps.filter(({ input }) => input)) {
     const label = document.createElement("label");
     const input = document.createElement("input");
@@ -145,6 +155,11 @@ async function loadHistory() {
     const detail = document.createElement("small");
     detail.textContent = new Date(run.started).toLocaleString() + " · " + run.id.slice(0, 8);
     line.append(detail);
+    if (run.handoff) {
+      const handoff = document.createElement("small");
+      handoff.textContent = handoffLabels[run.handoff];
+      line.append(handoff);
+    }
     if (run.state.code) {
       const reason = document.createElement("small");
       reason.textContent = errors[run.state.code] ?? "The adapter did not complete the operation.";
@@ -189,9 +204,12 @@ async function runWorkflow(item, inputs, signal) {
     if (!lock) throw new Error("A workflow is already running in another Shadow popup.");
     await markInterrupted();
     if (signal.aborted) return;
+    const available = [...capabilities];
+    if (chrome.downloads) available.push(...downloadCapabilities);
+    if (typeof chrome.downloads?.show === "function") available.push(revealDownload);
     const plan = call({
       op: "prepare", workflow: item.workflow, digest: item.digest,
-      scope: page.scope, capabilities: chrome.downloads ? [...capabilities, ...downloadCapabilities] : capabilities, inputs,
+      scope: page.scope, capabilities: available, inputs,
     });
     const run = {
       id: crypto.randomUUID(), workflowId: item.id, name: item.workflow.name,
@@ -232,12 +250,24 @@ async function runWorkflow(item, inputs, signal) {
           if (runningStates.includes(run.state.status)) await wait(150, signal);
         }
       }
+      await persist(run);
+      field("progress").textContent = labelState(run.state, run.total);
+      if (run.state.code) alert(errors[run.state.code]);
+      if (run.state.status === "verified" && plan.postVerification) {
+        // A desktop switch can close this popup. Record the verified transfer and the handoff attempt first.
+        run.handoff = "pending";
+        await persist(run);
+        try {
+          run.handoff = await download.reveal(plan.postVerification);
+        } catch {
+          run.handoff = "failed";
+        }
+        await persist(run);
+        if (run.handoff === "failed") alert(handoffLabels.failed);
+      }
     } finally {
       await download.close(run.state.status);
     }
-    await persist(run);
-    field("progress").textContent = labelState(run.state, run.total);
-    if (run.state.code) alert(errors[run.state.code]);
   });
 }
 
@@ -254,12 +284,13 @@ for (const id of ["discard", "discard-active"]) {
     changedDraft();
   }));
 }
-for (const id of ["name", "basis", "expected"]) field(id).addEventListener("input", changedDraft);
+for (const id of ["name", "basis", "expected", "reveal-download"]) field(id).addEventListener("input", changedDraft);
 field("grant").addEventListener("input", () => { field("save").disabled = !draft || !field("grant").checked; });
 review.addEventListener("submit", handle(() => {
   const outcome = { target: demonstration.outcome.target };
   if (demonstration.outcome.downloadPath) {
     outcome.downloadPath = demonstration.outcome.downloadPath;
+    if (field("reveal-download").checked) outcome.revealDownload = true;
   } else if (basis.value === "literal") {
     outcome.text = expected.value.trim().replace(/\s+/gu, " ");
   } else {
@@ -283,6 +314,7 @@ review.addEventListener("submit", handle(() => {
   addLine(list, outcome.downloadPath
     ? "Verify Chrome completed this download"
     : "Verify " + outcome.target.name + " equals " + (outcome.text ?? "the selected run input"));
+  if (outcome.revealDownload) addLine(list, "Ask the file manager to show the verified download");
   field("approval").hidden = false;
   field("grant").checked = false;
   field("save").disabled = true;

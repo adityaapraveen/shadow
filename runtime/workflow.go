@@ -20,6 +20,7 @@ const (
 	Assert         = "ui.assert"
 	Download       = "browser.download"
 	VerifyDownload = "browser.verify_download"
+	RevealDownload = "filesystem.reveal_download"
 	MaxSteps       = 40
 )
 
@@ -39,10 +40,11 @@ type Event struct {
 }
 
 type Outcome struct {
-	Target       Target `json:"target"`
-	Text         string `json:"text,omitempty"`
-	Input        string `json:"input,omitempty"`
-	DownloadPath string `json:"downloadPath,omitempty"`
+	Target         Target `json:"target"`
+	Text           string `json:"text,omitempty"`
+	Input          string `json:"input,omitempty"`
+	DownloadPath   string `json:"downloadPath,omitempty"`
+	RevealDownload bool   `json:"revealDownload,omitempty"`
 }
 
 type Step struct {
@@ -67,11 +69,12 @@ type Operation struct {
 }
 
 type Plan struct {
-	Scope        Scope       `json:"scope"`
-	Steps        []Operation `json:"steps"`
-	Verify       Target      `json:"verify"`
-	Expected     string      `json:"expected"`
-	Verification *Operation  `json:"verification,omitempty"`
+	Scope            Scope       `json:"scope"`
+	Steps            []Operation `json:"steps"`
+	Verify           Target      `json:"verify"`
+	Expected         string      `json:"expected"`
+	Verification     *Operation  `json:"verification,omitempty"`
+	PostVerification *Operation  `json:"postVerification,omitempty"`
 }
 
 func ValidateScope(s Scope) error {
@@ -165,7 +168,7 @@ func (w Workflow) Validate() error {
 		}
 		return nil
 	}
-	if !w.Outcome.Target.valid("status") ||
+	if w.Outcome.RevealDownload || !w.Outcome.Target.valid("status") ||
 		(w.Outcome.Input == "" && !validText(w.Outcome.Text, 512)) ||
 		(w.Outcome.Input != "" && (!outcomeBound || w.Outcome.Text != "")) {
 		return errors.New("Choose a named outcome and expected text or a valid input prompt.")
@@ -204,6 +207,12 @@ func Prepare(w Workflow, digest string, scope Scope, caps []string, inputs map[s
 	}
 	if !slices.Contains(caps, verification) {
 		return Plan{}, errors.New("The adapter cannot verify this workflow.")
+	}
+	if w.Outcome.RevealDownload {
+		if !slices.Contains(caps, RevealDownload) {
+			return Plan{}, errors.New("This adapter cannot show downloaded files in a file manager.")
+		}
+		plan.PostVerification = &Operation{Action: RevealDownload, Target: w.Outcome.Target}
 	}
 	bound := 0
 	for _, step := range w.Steps {

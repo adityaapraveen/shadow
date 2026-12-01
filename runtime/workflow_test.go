@@ -168,3 +168,34 @@ func TestDownloadOutcomeBindsPathAndVerification(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloadHandoffRequiresExplicitApprovalAndCapability(t *testing.T) {
+	scope := Scope{"http://127.0.0.1:8765", "/"}
+	outcome := Outcome{
+		Target: Target{"link", "Download report"}, DownloadPath: "/report.csv", RevealDownload: true,
+	}
+	workflow, err := Compile("Download and reveal", scope, nil, outcome)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := Approve(workflow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caps := []string{Download, VerifyDownload, RevealDownload}
+	if _, err := Prepare(workflow, digest, scope, caps[:2], nil); err == nil {
+		t.Fatal("handoff was accepted without a reveal capability")
+	}
+	plan, err := Prepare(workflow, digest, scope, caps, nil)
+	if err != nil || plan.PostVerification == nil || plan.PostVerification.Action != RevealDownload {
+		t.Fatalf("approved handoff missing: %+v, %v", plan, err)
+	}
+	workflow.Outcome.RevealDownload = false
+	if _, err := Prepare(workflow, digest, scope, caps, nil); err == nil {
+		t.Fatal("handoff choice was changed after approval")
+	}
+	outcome = Outcome{Target: Target{"status", "Report"}, Text: "Ready", RevealDownload: true}
+	if _, err := Compile("Reveal a DOM result", scope, []Event{{"click", Target{"button", "Run"}}}, outcome); err == nil {
+		t.Fatal("handoff without a download was accepted")
+	}
+}

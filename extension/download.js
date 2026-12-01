@@ -1,5 +1,6 @@
 const action = "browser.download";
 const verification = "browser.verify_download";
+export const revealDownload = "filesystem.reveal_download";
 export const downloadCapabilities = [action, verification];
 
 export function downloadSession(send, signal) {
@@ -29,6 +30,14 @@ export function downloadSession(send, signal) {
         saveAs: false,
       });
       return "ok";
+    },
+    async reveal(operation) {
+      if (operation.action !== revealDownload || id === undefined) return "failed";
+      const [item] = await chrome.downloads.search({ id });
+      if (signal.aborted) return "cancelled";
+      if (item?.state !== "complete" || !item.exists) return "failed";
+      chrome.downloads.show(id);
+      return "requested";
     },
     async close(state) {
       try {

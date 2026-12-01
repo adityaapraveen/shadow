@@ -12,3 +12,6 @@ Go tests exercise exact approval binding, changed folder identity, traversal rej
 
 
 Download acceptance uses a real browser-managed transfer and a profile-local download directory. It confirms on-disk payload bytes and refusal on changed links and redirects.
+
+
+Run `SHADOW_BROWSER=/usr/bin/google-chrome sh tests/dolphin-handoff.sh` from a graphical Kubuntu Wayland session after building the extension and lab. It runs Chrome and Dolphin in a private session bus, leaves Chrome's normal download delegate active, and matches the exact saved file URI sent to Dolphin's ShowItems API. The test also checks the saved bytes and run journal. It does not inspect Dolphin's rendered selection.

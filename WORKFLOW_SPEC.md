@@ -10,3 +10,6 @@ The versioned desktop definition has a workflow name and one filesystem.copy act
 
 
 A browser workflow can also teach a download as its outcome. The outcome stores the named link and one approved local resource pathname. The compiler emits this download as the final operation. The browser checks the fresh transfer identifier as the postcondition, with no download bytes or identifier in the general run journal.
+
+
+A download outcome can opt in to revealing the completed file in the desktop file manager. The choice is included in the approval digest. The runtime emits a separate post-verification action, and earlier workflow approvals remain valid when the option is absent.

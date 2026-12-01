@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { chromium } from "playwright";
@@ -169,27 +170,60 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({
     download: { default_directory: downloads, prompt_for_download: false, directory_upgrade: true },
   }));
-  let context, root, page, extension;
+  let context, root, page, extension, nativeChrome;
+  const usesDolphin = process.env.SHADOW_TEST_DOLPHIN === "1";
+  async function closeBrowser() {
+    if (nativeChrome) {
+      if (root) await root.send("Browser.close").catch(() => {});
+      const exited = () => nativeChrome.exitCode !== null || nativeChrome.signalCode !== null;
+      try {
+        await until(exited, "Chrome shutdown", 5_000);
+      } finally {
+        if (!exited()) nativeChrome.kill();
+      }
+      nativeChrome = undefined;
+    } else {
+      await context?.close();
+    }
+    context = root = undefined;
+  }
+
   const launch = async () => {
     const headed = process.env.SHADOW_HEADED !== "0";
-    context = await chromium.launchPersistentContext(profile, {
-      channel: "chromium",
-      executablePath: process.env.SHADOW_BROWSER,
-      downloadsPath: downloads,
-      headless: !headed,
-      chromiumSandbox: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: [
-        "--enable-unsafe-extension-debugging",
-        ...(headed && process.env.WAYLAND_DISPLAY ? ["--ozone-platform=wayland"] : []),
-      ],
-    });
+    if (usesDolphin) {
+      // DevTools download interception replaces Chromium's native download delegate.
+      // Preserve the normal browser behavior to exercise an actual desktop handoff.
+      const portFile = join(profile, "DevToolsActivePort");
+      await rm(portFile, { force: true });
+      nativeChrome = spawn(process.env.SHADOW_BROWSER ?? chromium.executablePath(), [
+        "--user-data-dir=" + profile, "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1", "--no-first-run",
+        "--ozone-platform=wayland", "about:blank",
+      ], { stdio: "ignore" });
+      const port = await until(async () =>
+        (await readFile(portFile, "utf8").catch(() => "")).split("\n")[0], "native Chrome debugger");
+      const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, { noDefaults: true });
+      context = browser.contexts()[0];
+      root = await browser.newBrowserCDPSession();
+    } else {
+      context = await chromium.launchPersistentContext(profile, {
+        channel: "chromium",
+        executablePath: process.env.SHADOW_BROWSER,
+        downloadsPath: downloads,
+        headless: !headed,
+        chromiumSandbox: true,
+        ignoreDefaultArgs: ["--disable-extensions"],
+        args: [
+          "--enable-unsafe-extension-debugging",
+          ...(headed && process.env.WAYLAND_DISPLAY ? ["--ozone-platform=wayland"] : []),
+        ],
+      });
+      root = await context.browser().newBrowserCDPSession();
+      await root.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
+    }
     context.setDefaultTimeout(8_000);
-    root = await context.browser().newBrowserCDPSession();
     ({ id: extension } = await root.send("Extensions.loadUnpacked", { path: resolve("dist/chromium") }));
     page = context.pages()[0];
     await page.goto(lab.origin);
-    await root.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
     t.diagnostic((await root.send("Browser.getVersion")).product + (headed ? " headed" : " headless"));
   };
   async function teach(task, query = "") {
@@ -212,6 +246,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
     assert.doesNotMatch(await review.text("#events"), /Teaching-only secret/);
     await review.set("#name", task.name);
     if (task.input) await review.set("#basis", "input1");
+    if (task.reveal) await review.click("#reveal-download");
     await review.click("#compile");
     await review.click("#grant");
     await review.click("#save");
@@ -323,16 +358,66 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
       await next.close();
     });
     await t.test("saved approval and run history survive browser restart", async () => {
-      await context.close();
+      await closeBrowser();
       await launch();
       const panel = await startRun(tasks[1], ids[1]);
       await status(panel, "Verified");
       assert.match(await panel.text("#history"), /Cancelled/);
       await panel.close();
     });
+    await t.test("Chrome hands the exact verified file to Dolphin", {
+      skip: process.env.SHADOW_TEST_DOLPHIN !== "1",
+    }, async () => {
+      const task = { name: "Download and reveal report", outcome: "Download weekly report", download: true, reveal: true };
+      const id = await teach(task);
+      const previous = new Set(await readdir(downloads));
+      const monitor = spawn("dbus-monitor", [
+        "--session", "type='method_call',interface='org.freedesktop.FileManager1',member='ShowItems'",
+      ], { stdio: ["ignore", "pipe", "pipe"] });
+      let messages = "";
+      let failure;
+      monitor.stdout.setEncoding("utf8");
+      monitor.stdout.on("data", (data) => { messages = (messages + data).slice(-8_192); });
+      monitor.on("error", (error) => { failure = error; });
+      monitor.stderr.on("data", (data) => { failure = String(data); });
+      try {
+        await until(() => messages.includes("NameAcquired") || failure, "Dolphin bus monitor");
+        assert.equal(failure, undefined);
+        const panel = await startRun(task, id);
+        const files = await until(async () => {
+          const newlyWritten = (await readdir(downloads)).filter((name) => !previous.has(name) && name.endsWith(".csv"));
+          return newlyWritten.length ? newlyWritten : null;
+        }, "a new verified report on disk");
+        assert.equal(files.length, 1);
+        const file = join(downloads, files[0]);
+        const expected = pathToFileURL(file).href;
+        try {
+          await until(() => messages.includes("member=ShowItems") && messages.includes('"' + expected + '"'),
+            "Dolphin ShowItems for the exact downloaded file");
+        } catch (error) {
+          const stored = await panel.storage().catch(() => ({}));
+          t.diagnostic(JSON.stringify({ expected, handoff: stored.runs?.[0]?.handoff, messages }));
+          throw error;
+        }
+        assert.match(await readFile(file, "utf8"), /Review outline,pending/);
+        await panel.close();
+        await page.bringToFront();
+        const historyPanel = await openPanel(root, page, extension);
+        await until(async () => (await historyPanel.text("#history"))?.includes(task.name + " · Verified"),
+          "durable verified result and file manager handoff");
+        const { runs } = await historyPanel.storage();
+        assert.ok(["pending", "requested"].includes(runs.find((item) => item.workflowId === id).handoff));
+        await historyPanel.close();
+      } finally {
+        monitor.kill();
+      }
+    });
   } finally {
-    await context?.close();
-    lab.close();
-    await rm(profile, { recursive: true, force: true });
+    try {
+      await closeBrowser();
+    } finally {
+      lab.close();
+      await rm(profile, { recursive: true, force: true });
+    }
   }
 });

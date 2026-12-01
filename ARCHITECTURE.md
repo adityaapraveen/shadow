@@ -1,6 +1,6 @@
 # Shadow system design
 
-Shadow turns an approved demonstration into a versioned workflow and verifies the result of replay. The first supported environment is Kubuntu Wayland. The Chrome extension handles single-page browser tasks, and the desktop workspace handles guided file copies. These are separate adapters and stores behind the same Go execution state machine.
+Shadow turns an approved demonstration into a versioned workflow and verifies the result of replay. The first supported environment is Kubuntu Wayland. The Chrome extension handles single-page browser tasks and can hand a verified download to the system file manager. The desktop workspace handles guided file copies. These are separate adapters and stores behind the same Go execution state machine.
 
 ## System context
 
@@ -41,7 +41,7 @@ The browser and desktop surfaces currently start local runs. Planned scheduler, 
 2. **Compile and approve.** Resolve a named workflow, inputs, effects and expected outcomes. Validate the schema and bind approval to its revision and scope. Teaching and approval are read-only with respect to the target application and files.
 3. **Prepare.** Load the approved revision, bind inputs, check adapter capabilities, verify the active resource and take a run lock. Reject a change to either folder identity, a missing capability or unexpected input before an effect.
 4. **Run.** Persist the operation state before dispatch. Report scoped progress. Treat observable refusals and ambiguous outcomes as failures or as interruptions that require inspection. Cancel future operations and stop in-progress effects at their adapter-defined safe point.
-5. **Verify and conclude.** Observe the outcome separately. The browser checks that a previously unmatched DOM outcome becomes true. The file run compares the published file against the digest of source bytes read during copy. Keep the final status and safe diagnostic metadata in history.
+5. **Verify and conclude.** Observe the outcome separately. The browser checks that a previously unmatched DOM outcome becomes true. The file run compares the published file against the digest of source bytes read during copy. Keep the final status and safe diagnostic metadata in history. An approved Chrome-to-file-manager handoff runs after transfer verification. It uses the exact transfer ID and records that a reveal was requested, since the browser cannot inspect the resulting native selection.
 
 ## Adapter contracts and portability
 

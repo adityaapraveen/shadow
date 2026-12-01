@@ -38,6 +38,7 @@
         <label id="expected-label" for="expected">Expected visible text</label>
         <input id="expected" type="text" maxlength="512">
         <p id="outcome-name" class="help"></p>
+        <label class="option" id="reveal-label" hidden><input id="reveal-download" type="checkbox"> Show the completed download in the file manager</label>
         <button type="submit" id="compile">Compile workflow</button>
         <div id="approval" hidden>
           <h3>Workflow preview</h3>
@@ -56,6 +57,7 @@
         <label for="workflow">Saved workflow</label>
         <select id="workflow"></select>
         <p id="workflow-scope" class="help"></p>
+        <p id="workflow-handoff" class="help" hidden>After verification, Chrome will ask your file manager to show the download.</p>
         <div id="inputs"></div>
         <p class="help">Keep this popup open while Shadow runs.</p>
         <div class="row">
