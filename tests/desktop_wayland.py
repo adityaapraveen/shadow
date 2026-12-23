@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,10 @@ spec = importlib.util.spec_from_file_location("shadow_host", app_path)
 host = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(host)
 
-with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
+# The handoff harness removes its own workspace after Dolphin exits.
+handoff_root = os.environ.get("SHADOW_HANDOFF_ROOT")
+with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-", dir=handoff_root,
+                                 delete=not handoff_root) as workspace:
     root = Path(workspace)
     files = root / "files"
     state = root / "data"
@@ -49,6 +53,14 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
             self.reply(key, {"value": value})
 
     binary = str(app_path.with_name("shadow-backend"))
+    file_bus = os.environ.get("SHADOW_TEST_FILE_BUS")
+    if file_bus:
+        assert file_bus != os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+        wrapper = root / "backend"
+        wrapper.write_text("#!/bin/sh\nexport DBUS_SESSION_BUS_ADDRESS=" + shlex.quote(file_bus) +
+                           "\nexec " + shlex.quote(binary) + ' "$@"\n')
+        wrapper.chmod(0o700)
+        binary = str(wrapper)
     app = AcceptanceApp(binary, str(state), application_id="org.shadow.Desktop.Acceptance")
     truth = "Boolean(document.getElementById('workflow-list'))"
     source_ready = "!document.querySelector('#preview').disabled && document.querySelector('#destination').value === "
@@ -121,6 +133,17 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
             """),
             *phases[-2:],
         ]
+        if file_bus:
+            phases[4:6] = [
+                ("one-time request", ready, """
+                  const box = document.querySelector('#reveal');
+                  if (box.checked || !box.getClientRects().length) throw Error('Check opt-in');
+                  box.click();
+                """ + submit),
+                ("Dolphin accepted", ready + " && document.querySelector('#progress').textContent.includes('file manager accepted')", """
+                  if (document.querySelector('#reveal').checked) throw Error('Choice persisted');
+                """ + submit),
+            ]
     position = 0
     outstanding = False
     deadline = time.monotonic() + 35
@@ -192,6 +215,9 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
                               capture_output=True, check=True, timeout=10)
     stored = json.loads(response.stdout)["value"]
     if sample:
+        if file_bus:
+            assert "file manager accepted" in stored["runs"][2]["reason"]
+            assert not stored["runs"][0]["reason"]
         assert len(stored["workflows"]) == 1
         assert [r["status"] for r in stored["runs"]] == ["verified", "failed", "verified"]
         assert original.with_name("another.txt").read_bytes() == original.read_bytes()

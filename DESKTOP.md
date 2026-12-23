@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.5.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.6.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -9,13 +9,13 @@ sh build-desktop.sh
 ./dist/desktop/shadow.py
 ```
 
-Kubuntu builds need Go, a C compiler, pkg-config and libsqlite3-dev. The runtime uses the system Python, GTK 3 and WebKitGTK 4.1 introspection. Set GO=/usr/local/go/bin/go if Go is installed there and missing from your PATH.
+Kubuntu builds need Go, a C compiler, pkg-config, libglib2.0-dev and libsqlite3-dev. The runtime uses the system Python, GTK 3 and WebKitGTK 4.1 introspection. Set GO=/usr/local/go/bin/go if Go is installed there and missing from your PATH.
 
 To build and unpack the .deb without changing the system, run these commands on amd64.
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.5.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.6.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -45,3 +45,7 @@ Shadow 0.5 uses the system VLC package (`/usr/bin/vlc`) and the user D-Bus sessi
 Resume the track and select **Run and verify**. Shadow pauses the primary VLC player and reads its playback status. Repeat the run to see a verified result without sending another command. Reverse the teaching steps to teach Play. Each approval applies to whatever track the primary player has loaded, including after restart. **Revoke approval** removes that action and keeps its activity history.
 
 This version upgrades the SQLite workspace to schema 3. Use a separate workspace with `--data-dir` for previews if you need to use an older version later.
+
+## Show the result in Dolphin
+
+In the run form, check **Show the verified copy in my file manager for this run**. Shadow verifies the new file before it asks the desktop file manager to select it. This shares the destination URI with the file manager only for that run. The checkbox clears on submission. If the request is unconfirmed, check the folder directly. A verified copy is already on disk.

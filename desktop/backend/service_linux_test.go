@@ -310,3 +310,49 @@ func TestMediaRecoveryAndScope(t *testing.T) {
 		}
 	}
 }
+
+func TestRevealOnlyOriginalVerifiedFile(t *testing.T) {
+	_, folder, _, _ := prepareFixture(t)
+	dir, err := openFolder(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.fd.Close()
+	name := "report #1%.txt"
+	path := filepath.Join(folder, name)
+	if err = os.WriteFile(path, []byte("report"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	send := func(uri string) bool {
+		calls++
+		if uri != "file://"+folder+"/report%20%231%25.txt" {
+			t.Errorf("unexpected URI %q", uri)
+		}
+		return false
+	}
+	check := func(ctx context.Context, want string) {
+		t.Helper()
+		if got := revealCopy(ctx, dir.binding, name, receipt{info: info}, send); got != want {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	check(ctx, "reveal_uncertain")
+	cancel()
+	check(ctx, "reveal_skipped")
+	if err = os.Rename(path, path+".original"); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(path+".original", path); err != nil {
+		t.Fatal(err)
+	}
+	check(context.Background(), "reveal_skipped")
+	if calls != 1 {
+		t.Fatalf("sent %d requests", calls)
+	}
+}

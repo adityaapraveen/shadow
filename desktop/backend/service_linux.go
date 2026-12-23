@@ -14,6 +14,7 @@ import (
 )
 
 type Request struct {
+	Reveal            bool                  `json:"reveal"`
 	Target            string                `json:"target"`
 	Owner             string                `json:"owner"`
 	Op                string                `json:"op"`
@@ -230,9 +231,20 @@ func (s *store) run(ctx context.Context, request Request) (Run, error) {
 		}
 		state = runtime.Advance(plan, state, result)
 	}
+	handoff := request.Reveal && state.Status == "verified"
+	if handoff {
+		// The durable copy outcome survives a crash or timeout during ShowItems.
+		state.Code = "reveal_uncertain"
+	}
 	run.Status, run.Reason, run.FinishedAt = state.Status, reasonMessage(state.Code), now()
 	if _, err = s.query("UPDATE runs SET status=?,reason=?,finished_at=? WHERE id=?", run.Status, state.Code, run.FinishedAt, run.ID); err != nil {
 		return Run{}, errors.New("Could not save the result. Inspect the folder before running again.")
+	}
+	if handoff {
+		code := revealCopy(ctx, approved.Destination, request.Files.Destination, staged, showItem)
+		if _, err = s.query("UPDATE runs SET reason=? WHERE id=?", code, run.ID); err == nil {
+			run.Reason = reasonMessage(code)
+		}
 	}
 	return run, nil
 }
@@ -241,6 +253,12 @@ func reasonMessage(code string) string {
 	switch code {
 	case "":
 		return ""
+	case "reveal_uncertain":
+		return "File manager request unconfirmed. The verified copy is already saved."
+	case "reveal_requested":
+		return "The file manager accepted the request to show the copy."
+	case "reveal_skipped":
+		return "Skipped the file manager request. Check the destination before continuing."
 	case "player_unavailable":
 		return unavailable.Error()
 	case "already_set":

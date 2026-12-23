@@ -1,10 +1,49 @@
 # Shadow
 
-Shadow turns supported tasks into repeatable workflows with explicit approval and verification. **Kubuntu is the first support target.** See the [preview guide](PREVIEW.md) for downloadable builds.
+Teach a task, review what Shadow may do, and run it again with a result you can check.
 
-- **Desktop app.** Teach VLC playback or a local file copy, run it with new inputs, and inspect verified outcomes and recent activity. Start with the [Kubuntu desktop guide](DESKTOP.md).
-- **Chrome extension.** Record supported interactions on a trusted local page, review and approve the compiled workflow, then replay and verify the outcome. Start with the [browser quickstart](QUICKSTART.md).
+Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The desktop app and Chrome extension run independently. Each keeps its own approvals and activity on your machine.
 
-Both hosts share the Go interpreter and use local storage. The desktop copies a file between approved folders and verifies the published bytes. The extension currently supports named buttons, opted-in text-field edit metadata and explicitly selected results on a single loopback HTTP page.
+## What works today
 
-[System design](ARCHITECTURE.md) · [UI design](DESIGN.md) · [Privacy](PRIVACY.md) · [Development](DEVELOPMENT.md) · [Implementation status](IMPLEMENTATION_STATUS.md) · [Roadmap](ROADMAP.md)
+| Task | What you teach | What Shadow checks |
+| --- | --- | --- |
+| Copy a file | Choose an example file and approve the source and destination folders. | A new file was created without overwriting an existing one. Its SHA-256 matches the source bytes read. |
+| Show a copy in Dolphin | Opt in on the run form. | The desktop file manager acknowledged the request after the copy passed verification. |
+| Play or pause VLC | Change playback between two readings and approve the resulting state. | The primary system VLC player reports the requested state. Repeating the run skips an unnecessary command. |
+| Replay a browser task | Record named controls and choose an outcome on a local test page. | The expected page result appears, or Chrome completes the approved download. |
+
+## Try the desktop app
+
+For a packaged build, see the [preview guide](PREVIEW.md). To build from the checkout, install Go 1.23 or newer, a C compiler, pkg-config, SQLite and GIO development headers, Python 3 with PyGObject, GTK 3 and WebKitGTK 4.1 introspection. See [development setup](DEVELOPMENT.md).
+
+```sh
+sh build-desktop.sh
+./dist/desktop/shadow.py
+```
+
+1. In a fresh workspace choose **Create sample report**. Shadow creates a small text file in a private practice folder.
+2. Select **Review workflow**, check both paths, then **Approve and save**. Saving leaves the copy for you to start.
+3. Optionally select **Show the verified copy in my file manager for this run** and choose **Run and verify**.
+4. Open **Activity** to see the result. To make a second copy, change the destination name.
+
+For playback, open a track in the system VLC package and select **VLC playback** in Shadow. See the [desktop guide](DESKTOP.md) for teaching, revoking access and workspace locations.
+
+## Try the Chrome extension
+
+```sh
+sh build.sh
+go run ./cmd/lab
+```
+
+Enable Developer mode at `chrome://extensions`, choose **Load unpacked**, and select `dist/chromium`. Open [Shadow Lab](http://127.0.0.1:8765/) and follow the [recording walkthrough](QUICKSTART.md).
+
+## Scope and privacy
+
+- Browser replay is limited to a single local HTTP document. Keep the extension popup open during replay. Approved control labels and literal outcomes are stored locally. Typed demonstration values and run inputs are excluded from history.
+- Desktop copies support regular files up to 256 MiB directly inside approved directories. File manager requests share the destination URI with that application. Acknowledgement does not prove visible selection.
+- VLC teaching compares playback states. Shadow does not record arbitrary desktop clicks. General website automation, Windows and macOS support remain on the [roadmap](ROADMAP.md).
+
+## Project guides
+
+[System design](ARCHITECTURE.md) · [UI design](DESIGN.md) · [Privacy](PRIVACY.md) · [Testing](TESTING.md) · [Implementation status](IMPLEMENTATION_STATUS.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
