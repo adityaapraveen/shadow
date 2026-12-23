@@ -20,12 +20,25 @@ if sys.argv[1] == "fixture":
     box.add(toggle)
     entry = Gtk.Entry()
     box.add(entry)
+    action = Gtk.Button(label="Preview")
+    box.add(action)
+    private = Gtk.Entry(visibility=False)
+    private.get_accessible().set_name("Password")
+    box.add(private)
     window.show_all()
+    action.connect("clicked", lambda *_: Path(sys.argv[4]+".preview").write_text(entry.get_text()))
     output = Path(sys.argv[4])
     toggle.connect("toggled", lambda button: output.write_text(str(button.get_active())))
     def command(*_):
         line = sys.stdin.readline().strip()
-        if line == "change":
+        if line == "edit":
+            entry.get_accessible().set_name("Title")
+            private.set_text("synthetic-password")
+            entry.set_text("example-title")
+            action.grab_focus()
+            from gi.repository import Atk
+            action.get_accessible().notify_state_change(Atk.StateType.FOCUSED, True)
+        elif line == "change":
             entry.set_text("unrecorded test text")
             toggle.clicked()
         else:
@@ -47,8 +60,8 @@ with tempfile.TemporaryDirectory() as tmp:
     capture = app.recorder.changed
     # Restrict observation and replay to the synthetic test processes.
     app.recorder.changed = lambda event,*args: capture(event) if event.source.get_process_id() in [p.pid for p in players] else None
-    def change(index):
-        players[index].stdin.write("change\n")
+    def change(index, command="change"):
+        players[index].stdin.write(command+"\n")
         players[index].stdin.flush()
     def matches(value):
         return all((Path(tmp)/name).read_text()==str(value) for name in ["Canvas","Editor"])
@@ -66,10 +79,14 @@ with tempfile.TemporaryDirectory() as tmp:
         ("halt", "q('#watch-status').textContent.includes('Stopped')", "discard", None),
         ("empty start", "q('#watch-steps').children.length===0", "watch", None),
         ("empty stop", "q('#watch').textContent.includes('Stop recording')", "watch", None),
-        ("empty", "q('#watch-status').textContent.includes('Nothing will replay')", None, None)]
+        ("empty", "q('#watch-status').textContent.includes('Nothing will replay')", "watch", None),
+        ("edit", "q('#watch').textContent.includes('Stop recording')", None, lambda:change(0,"edit")),
+        ("review edits", "q('#watch-steps').textContent.includes('Title')", "watch", None),
+        ("fill", "q('[data-fill]') && !document.body.textContent.includes('example-title') && !document.body.textContent.includes('synthetic-password')", None, None),
+        ("verify edit", "q('#watch-status').textContent.includes('Changed 1')", None, None)]
     index = 0
     pending = False
-    deadline = time.monotonic()+32
+    deadline = time.monotonic()+48
     def done(view,result,_data):
         global pending,index
         try:
@@ -77,6 +94,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 label,_,_,effect=steps[index]
                 if label=="reset":
                     assert matches(False)
+                if label=="verify edit":
+                    assert (Path(tmp)/"Canvas.preview").read_text()=="replacement"
                 if label=="verify":
                     assert matches(True)
                 if effect:
@@ -97,7 +116,11 @@ with tempfile.TemporaryDirectory() as tmp:
             return False
         if not pending and app.view and not app.view.is_loading():
             _,check,button,_=steps[index]
+            if steps[index][0]=="reset" and not matches(False):
+                return True
             action=f"q('#{button}').click();" if button else ""
+            if steps[index][0] == "fill":
+                action = "q('[data-fill]').value='replacement';if(q('[data-click]'))q('[data-click]').click();q('#watch').click();"
             script="(()=>{const q=s=>document.querySelector(s);if(!q('#watch')||q('#watch').disabled||!("+check+"))return false;"+action+"return true})()"
             pending=True
             app.view.evaluate_javascript(script,-1,None,None,None,done,None)

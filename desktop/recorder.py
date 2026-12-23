@@ -1,12 +1,18 @@
-"""Session-only desktop demonstrations. No key, text, pointer or screen listeners."""
+"""Session-only desktop demonstrations. Observe control metadata, never key events or text payloads."""
 import os
+import re
 from dataclasses import dataclass
 
 import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib
 
-EVENT = "object:state-changed:checked"
+CHECK = "object:state-changed:checked"
+FOCUS = "object:state-changed:focused"
+EDIT = "object:text-changed"
+EVENTS = (CHECK, FOCUS, EDIT)
+FIELDS = (Atspi.Role.ENTRY, Atspi.Role.TEXT)
+PRIVATE = re.compile(r"password|passcode|secret|token|pin\b|otp|credential|verification code|card|account|private key|cvv|api key", re.I)
 ROLES = (Atspi.Role.CHECK_BOX, Atspi.Role.TOGGLE_BUTTON)
 LIMIT = 32
 
@@ -42,6 +48,11 @@ def inspect(node):
     for label in (name, app):
         if not label or not label.strip() or len(label) > 100 or not label.isprintable():
             raise Unavailable()
+    if node.get_role() in FIELDS:
+        if (PRIVATE.search(name) or not states.contains(Atspi.StateType.EDITABLE)
+                or not states.contains(Atspi.StateType.SINGLE_LINE) or not node.get_editable_text_iface()):
+            raise Unavailable()
+        return (node.get_process_id(), window, node.get_role(), app, name, None), None
     if not node.get_action_iface():
         raise Unavailable()
     actions = [i for i in range(node.get_n_actions())
@@ -56,6 +67,7 @@ class Step:
     node: object
     identity: tuple
     checked: bool
+    kind: str = "toggle"
 
     def read(self):
         identity, value = inspect(self.node)
@@ -64,7 +76,7 @@ class Step:
         return value
 
     def public(self):
-        return dict(app=self.identity[3], label=self.identity[4], checked=self.checked)
+        return dict(kind=self.kind, app=self.identity[3], label=self.identity[4], checked=self.checked)
 
 
 class Recorder:
@@ -74,6 +86,7 @@ class Recorder:
         self.timer = None
         self.steps = []
         self.journal = []
+        self.inputs = {}
         self.skipped = 0
         self.running = False
         self.result = ""
@@ -88,8 +101,16 @@ class Recorder:
         Atspi.init()
         Atspi.set_timeout(450, 1000)
         listener = Atspi.EventListener.new(self.changed)
-        if not listener.register(EVENT):
-            raise Unavailable()
+        registered = []
+        try:
+            for key in EVENTS:
+                if not listener.register(key):
+                    raise Unavailable()
+                registered.append(key)
+        except (GLib.Error, Unavailable):
+            for key in registered:
+                listener.deregister(key)
+            raise
         self.listener = listener
         self.result = ""
         self.skipped = 0
@@ -100,15 +121,27 @@ class Recorder:
             return
         node = event.source
         try:
-            if node.get_process_id() == os.getpid() or node.get_role() not in ROLES:
+            role = node.get_role()
+            if node.get_process_id() == os.getpid():
+                return
+            if event.type.startswith(EDIT) and role in FIELDS:
+                kind = "fill"
+            elif event.type == FOCUS and event.detail1 and role == Atspi.Role.PUSH_BUTTON:
+                # Focus can come from Tab, window activation or a click. Never assume it was clicked.
+                kind = "candidate"
+            elif event.type == CHECK and role in ROLES:
+                kind = "toggle"
+            else:
+                return
+            if kind != "toggle" and self.steps and self.steps[-1].node == node:
                 return
             identity, _ = inspect(node)
             if not self.listener:
                 return
-            desired = bool(event.detail1)
+            desired = kind == "toggle" and bool(event.detail1)
             if self.steps and self.steps[-1].node == node and self.steps[-1].checked == desired:
                 return
-            self.steps.append(Step(node, identity, desired))
+            self.steps.append(Step(node, identity, desired, kind))
         except (GLib.Error, Unavailable, AttributeError, TypeError):
             self.skipped += 1
         if len(self.steps) >= LIMIT:
@@ -127,27 +160,43 @@ class Recorder:
             GLib.source_remove(self.timer)
             self.timer = None
         if listener:
-            listener.deregister(EVENT)
+            for key in EVENTS:
+                listener.deregister(key)
         self.result = reason or ("Review the captured changes." if self.steps else
                                  "No supported controls changed. Nothing will replay.")
 
     def clear(self):
         self.stop()
         self.running = False
+        self.inputs.clear()
         self.steps.clear()
         self.journal.clear()
         self.result = ""
         self.skipped = 0
 
-    def replay(self):
+    def replay(self, inputs=None, clicks=None):
         if self.listener or self.running or not self.steps:
             raise Unavailable()
+        if inputs is None:
+            inputs = {}
+        if clicks is None:
+            clicks = []
+        required = {str(i) for i, step in enumerate(self.steps) if step.kind == "fill"}
+        candidates = {i for i, step in enumerate(self.steps) if step.kind == "candidate"}
+        if (not isinstance(inputs, dict) or set(inputs) != required
+                or any(not isinstance(v, str) or not v.isprintable() or not v.strip() or len(v)>512 for v in inputs.values())
+                or not isinstance(clicks, list) or any(type(i) is not int or i not in candidates for i in clicks)
+                or (not clicks and len(candidates) == len(self.steps))):
+            raise Unavailable()
+        self.inputs = inputs.copy()
+        self.clicks = set(clicks)
         self.journal.clear()
         self.running = True
         self.result = "Checking the original controls…"
         self.timer = GLib.idle_add(self.advance)
 
     def finish(self, message):
+        self.inputs.clear()
         self.running = False
         self.result = message
         self.update(self.snapshot())
@@ -159,21 +208,49 @@ class Recorder:
                 self.timer = None
             self.finish("Stopped. Previously applied changes may remain.")
 
+    def selected(self, i):
+        return self.steps[i].kind != "candidate" or i in self.clicks
+
     def advance(self):
         self.timer = None
         if not self.running:
             return False
         try:
             if not self.journal:
-                for step in self.steps:
-                    step.read()
+                for n, step in enumerate(self.steps):
+                    if self.selected(n):
+                        step.read()
             i = len(self.journal)
             if i == len(self.steps):
                 count = self.journal.count("changed")
-                self.finish(f"Verified {i} steps. Changed {count}, already matched {i-count}.")
+                matched = self.journal.count("matched")
+                sent = self.journal.count("sent")
+                skipped = self.journal.count("skipped")
+                message = f"Changed {count}, already matched {matched}."
+                if sent:
+                    message += f" Sent {sent} button actions. Check their results in the app."
+                if skipped:
+                    message += f" Left out {skipped} unconfirmed buttons."
+                self.finish(message)
                 return False
             step = self.steps[i]
-            if step.read() == step.checked:
+            if not self.selected(i):
+                self.journal.append("skipped")
+                self.timer = GLib.idle_add(self.advance)
+                return False
+            current = step.read()
+            if step.kind == "candidate":
+                self.journal.append("pending")
+                if not step.node.do_action(step.identity[-1]):
+                    raise Unavailable()
+                self.journal[i] = "sent"
+                self.timer = GLib.timeout_add(250, self.advance)
+            elif step.kind == "fill":
+                self.journal.append("pending")
+                if not step.node.set_text_contents(self.inputs[str(i)]):
+                    raise Unavailable()
+                self.timer = GLib.timeout_add(100, self.verify, i, 10)
+            elif current == step.checked:
                 self.journal.append("matched")
                 self.timer = GLib.timeout_add(100, self.advance)
             else:
@@ -192,7 +269,14 @@ class Recorder:
         if not self.running:
             return False
         try:
-            if self.steps[i].read() == self.steps[i].checked:
+            step = self.steps[i]
+            current = step.read()
+            if step.kind == "fill":
+                value = self.inputs[str(i)]
+                matched = step.node.get_character_count() == len(value) and Atspi.Text.get_text(step.node, 0, len(value)) == value
+            else:
+                matched = current == step.checked
+            if matched:
                 self.journal[i] = "changed"
                 self.timer = GLib.timeout_add(100, self.advance)
                 return False

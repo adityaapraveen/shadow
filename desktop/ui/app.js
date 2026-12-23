@@ -393,6 +393,11 @@ function summarize(steps, skipped) {
   const apps = [...new Set(steps.map(step => step.app))];
   const scope = apps.length < 3 ? apps.join(" and ") : apps.length + " apps";
   const names = steps.slice(0, 2).map(step => step.label);
+  if (steps.some(step => step.kind && step.kind !== "toggle")) {
+    const labels = names.join(" and ") + (steps.length > 2 ? " and other controls" : "");
+    return ["You worked with " + labels + " in " + scope + ".",
+      "Review edits and confirm which focused buttons to press."];
+  }
   const first = steps[0];
   const same = steps.every(step => step.checked === first.checked);
   const verb = same ? (first.checked ? "enabled " : "disabled ") : "adjusted ";
@@ -426,10 +431,33 @@ window.recordingChanged = (state) => {
   }
   const list = element("watch-steps");
   list.replaceChildren();
-  for (const step of steps) {
+  for (const [index, step] of steps.entries()) {
     const row = append(list, "li");
     append(row, "small", step.app);
-    append(row, "strong", (step.checked ? "Turn on " : "Turn off ") + step.label);
+    if (step.kind === "candidate") {
+      append(row, "strong", "Button focused · " + step.label);
+      if (!recording && !running) {
+        const label = append(row, "label");
+        const box = append(label, "input");
+        box.type = "checkbox";
+        box.dataset.click = index;
+        label.append(" Press on replay");
+      }
+    } else if (step.kind === "fill") {
+      append(row, "strong", "Replace text · " + step.label);
+      if (!recording && !running) {
+        const field = append(row, "input");
+        field.type = "text";
+        field.dataset.fill = index;
+        field.maxLength = 512;
+        field.autocomplete = "off";
+        field.spellcheck = false;
+        field.placeholder = "Text for this run";
+        field.setAttribute("aria-label", "Text for " + step.label);
+      }
+    } else {
+      append(row, "strong", (step.checked ? "Turn on " : "Turn off ") + step.label);
+    }
   }
   if (recording) list.scrollTop = list.scrollHeight;
   const hint = recording ? "Change controls in other apps. Return here to stop." :
@@ -442,7 +470,19 @@ window.recordingChanged = (state) => {
 element("watch").addEventListener("click", action(async () => {
   const op = watchState.recording ? "watchStop" : watchState.running ? "watchCancel" :
     watchState.steps.length ? "watchReplay" : "watch";
-  window.recordingChanged(await call(op));
+  const fields = {};
+  if (op === "watchReplay") {
+    fields.inputs = {};
+    for (const input of document.querySelectorAll("[data-fill]")) {
+      if (!input.value.trim()) throw new Error("Enter text for each field before replay.");
+      fields.inputs[input.dataset.fill] = input.value;
+    }
+    fields.clicks = [...document.querySelectorAll("[data-click]:checked")].map(box => Number(box.dataset.click));
+    if (!fields.clicks.length && watchState.steps.every(step => step.kind === "candidate")) {
+      throw new Error("Confirm at least one button. Focus alone does not prove a click.");
+    }
+  }
+  window.recordingChanged(await call(op, fields));
 }));
 element("discard").addEventListener("click", action(async () => {
   window.recordingChanged(await call("watchDiscard"));
