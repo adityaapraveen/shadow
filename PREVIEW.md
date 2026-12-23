@@ -27,6 +27,7 @@ dpkg-deb -x shadow_0.4.0_amd64.deb ./shadow-preview
 ```
 
 In a fresh workspace, select **Create sample report** → **Review workflow**, check the permission box, then select **Approve and save** → **Run and verify**. See [desktop instructions](DESKTOP.md) for file locations.
+
 ## Build a preview
 
 Run `sh package-preview.sh dist/preview-new` on Kubuntu. The script builds the committed Git revision and writes the checksummed assets. The build commands and system dependencies are in [DEVELOPMENT.md](DEVELOPMENT.md). Attach the artifacts to a prerelease tagged at that commit.

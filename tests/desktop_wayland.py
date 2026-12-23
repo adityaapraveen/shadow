@@ -109,7 +109,8 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
               document.querySelector('#consent').click();
               document.querySelector('#save').click();
             """),
-            ("saved and ready", source_ready + json.dumps(expected_name) + " && document.querySelector('#destination-choice').hidden", submit),
+            ("saved and ready", source_ready + json.dumps(expected_name) + " && document.querySelector('#destination-choice').hidden", None),
+            ("explicit first run", ready, submit),
             ("first run", ready + " && document.querySelector('#progress').textContent.startsWith('Verified.')", submit),
             ("collision", ready + " && document.querySelector('#progress').textContent.includes('already exists')", """
               const field = document.querySelector('#destination');
