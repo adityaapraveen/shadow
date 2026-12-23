@@ -1,6 +1,6 @@
 # Try a Shadow preview
 
-The [private GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain unsigned Kubuntu amd64 preview builds. Sign in to the repository owner's GitHub account or another account with access. Download the assets and SHA256SUMS into the same folder. Run `sha256sum -c SHA256SUMS` to check the downloads.
+The [GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain unsigned Kubuntu amd64 preview builds. Download the assets and SHA256SUMS into the same folder. Run `sha256sum -c SHA256SUMS` to check the downloads.
 
 ## Browser and Dolphin
 
@@ -22,9 +22,11 @@ The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the n
 Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
 
 ```sh
-dpkg-deb -x shadow_0.3.0_amd64.deb ./shadow-preview
+dpkg-deb -x shadow_0.4.0_amd64.deb ./shadow-preview
 ./shadow-preview/usr/bin/shadow
 ```
+
+In a fresh workspace, select **Create sample report** → **Review workflow**, check the permission box, then select **Approve and save** → **Run and verify**. See [desktop instructions](DESKTOP.md) for file locations.
 
 ## Build a preview
 

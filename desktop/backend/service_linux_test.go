@@ -249,3 +249,28 @@ COMMIT;
 		t.Fatalf("original approval does not run: %+v, %v", result, err)
 	}
 }
+
+func TestSampleInRelativeWorkspace(t *testing.T) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	relative, err := filepath.Rel(cwd, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	workspace := filepath.Join(relative, "data")
+	result, err := Handle(context.Background(), workspace, Request{Op: "sample", Folder: root, Files: runtime.FileArguments{Source: "untrusted.txt"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sample := result.(map[string]string)
+	if filepath.Dir(sample["folder"]) != filepath.Join(root, "data") || sample["source"] != "weekly-report.txt" {
+		t.Fatalf("Unexpected selection %v", sample)
+	}
+	data, err := os.ReadFile(filepath.Join(sample["folder"], sample["source"]))
+	if err != nil || string(data) != sampleText {
+		t.Fatalf("Unexpected report %q, %v", data, err)
+	}
+}

@@ -80,3 +80,9 @@ Future approval and secret storage should use OS facilities and avoid general sh
 6. **Kubuntu desktop shell.** The available GTK and WebKitGTK runtime made a real Wayland app possible with no privileged installation. A short-lived Go backend owns SQLite and filesystem policy. The UI and the backend protocol can be reused in a later Tauri shell. Rust and the WebKitGTK development package are needed for that build path. [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/)
 
 The [implementation status](IMPLEMENTATION_STATUS.md) tracks evidence and the [roadmap](ROADMAP.md) orders the remaining milestones.
+
+## Desktop first run
+
+The empty workspace offers a practice report. The explicit sample request crosses the same WebKit and GTK bridge as file selection. The Go host creates a private practice directory under the locked workspace and writes fixed text to an exclusive file. The UI cannot supply the practice path or content. Only the practice directory is presented for approval. The sample and its copies remain local even if the user abandons setup.
+
+Both starting points feed the same preview, approval, save and run operations. Save returns the committed workflow ID. The editor carries the reviewed filenames in memory into the first run form, so no chooser is required again. Running is a separate user action with fresh scope checks, journaling and verification. Reopening a saved workflow requires fresh inputs.

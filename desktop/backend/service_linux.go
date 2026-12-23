@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"path/filepath"
 	"time"
 
 	"shadow/runtime"
@@ -57,6 +58,10 @@ func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 		preview, _, err := inspectRequest(request)
 		return preview, err
 	}
+	dataDir, err := filepath.Abs(dataDir)
+	if err != nil {
+		return nil, errors.New("Could not resolve the workspace path.")
+	}
 	s, err := openStore(ctx, dataDir)
 	if err != nil {
 		return nil, err
@@ -67,6 +72,8 @@ func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 		return nil, err
 	}
 	switch request.Op {
+	case "sample":
+		return createSample(dataDir)
 	case "list":
 		return s.list()
 	case "save":

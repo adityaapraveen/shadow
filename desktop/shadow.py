@@ -111,7 +111,7 @@ class Shadow(Gtk.Application):
         elif operation == "cancel":
             stopping = self.process_op == "run" and self.terminate_process()
             self.reply(key, {"value": stopping})
-        elif operation in {"list", "preview", "save", "run"}:
+        elif operation in {"sample", "list", "preview", "save", "run"}:
             self.start_backend(key, message)
         else:
             self.reply(key, {"error": "Unknown desktop operation."})
