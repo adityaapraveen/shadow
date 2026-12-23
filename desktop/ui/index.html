@@ -17,6 +17,7 @@
       </div>
       <nav>
         <button id="nav-workflows" aria-current="page"><span aria-hidden="true">▤</span> Workflows</button>
+        <button id="nav-media"><span aria-hidden="true">▷</span> VLC playback</button>
         <button id="nav-activity"><span aria-hidden="true">◷</span> Activity</button>
       </nav>
       <div class="local"><span aria-hidden="true"></span> Local workspace</div>
@@ -46,10 +47,27 @@
         <div class="workflow-list" id="workflow-list" hidden></div>
       </section>
 
+      <section id="media" aria-labelledby="heading" hidden>
+        <div class="panel">
+          <div class="card-header">
+            <h2 id="media-step">Teach a playback change</h2>
+            <p id="media-help" role="status"></p>
+          </div>
+          <div class="card-footer">
+            <button class="primary" id="media-next">Read current state</button>
+            <button class="secondary" id="media-reset" hidden>Discard</button>
+          </div>
+        </div>
+        <h2 class="media-title">Saved playback workflows</h2>
+        <p id="media-empty">Your approved actions will appear here.</p>
+        <div class="workflow-list" id="media-list"></div>
+        <p id="media-result" role="status"></p>
+      </section>
+
       <section id="activity" aria-labelledby="heading" hidden>
         <article class="empty" id="empty-activity">
           <h2>No runs yet</h2>
-          <p>Verified copies, failures and stopped runs appear here.</p>
+          <p>Verified actions, failures and stopped runs appear here.</p>
           <button class="secondary" id="back-to-workflows">View workflows</button>
         </article>
         <ol id="run-list" class="run-list"></ol>

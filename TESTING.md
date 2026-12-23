@@ -15,3 +15,5 @@ Download acceptance uses a real browser-managed transfer and a profile-local dow
 
 
 Run `SHADOW_BROWSER=/usr/bin/google-chrome sh tests/dolphin-handoff.sh` from a graphical Kubuntu Wayland session after building the extension and lab. It runs Chrome and Dolphin in a private session bus, leaves Chrome's normal download delegate active, and matches the exact saved file URI sent to Dolphin's ShowItems API. The test also checks the saved bytes and run journal. It does not inspect Dolphin's rendered selection.
+
+Run `GDK_BACKEND=wayland /usr/bin/python3 tests/media_wayland.py` after building the desktop app, with system VLC installed. An optional argument points at the extracted shadow.py. The test uses a temporary private bus for VLC and the backend, silent generated audio, and an isolated workspace. It drives the actual WebKit application and simulates the user's playback change through MPRIS.

@@ -14,6 +14,8 @@ import (
 )
 
 type Request struct {
+	Target            string                `json:"target"`
+	Owner             string                `json:"owner"`
 	Op                string                `json:"op"`
 	ID                string                `json:"workflowId"`
 	Name              string                `json:"name"`
@@ -42,6 +44,7 @@ type Run struct {
 }
 
 type Snapshot struct {
+	Media     []string   `json:"media"`
 	Workflows []Workflow `json:"workflows"`
 	Runs      []Run      `json:"runs"`
 }
@@ -67,11 +70,16 @@ func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 		return nil, err
 	}
 	defer s.close()
+	if _, err = s.query("UPDATE media_runs SET status='interrupted',reason='playback_uncertain',finished_at=? WHERE status='running'", now()); err != nil {
+		return nil, err
+	}
 	_, err = s.query("UPDATE runs SET status='interrupted', reason='interrupted', finished_at=? WHERE status IN ('checking','running','verifying')", now())
 	if err != nil {
 		return nil, err
 	}
 	switch request.Op {
+	case "mediaObserve", "mediaSave", "mediaRun", "mediaForget":
+		return s.media(ctx, request)
 	case "sample":
 		return createSample(dataDir)
 	case "list":
@@ -138,7 +146,14 @@ func (s *store) save(request Request) (Workflow, error) {
 }
 
 func (s *store) list() (Snapshot, error) {
-	snapshot := Snapshot{Workflows: []Workflow{}, Runs: []Run{}}
+	snapshot := Snapshot{Media: []string{}, Workflows: []Workflow{}, Runs: []Run{}}
+	media, err := s.query("SELECT target FROM media_approvals ORDER BY target")
+	if err != nil {
+		return snapshot, err
+	}
+	for _, row := range media {
+		snapshot.Media = append(snapshot.Media, row[0])
+	}
 	workflows, err := s.query("SELECT id,name,folder,destination_folder,created_at FROM workflows ORDER BY created_at DESC, id DESC")
 	if err != nil {
 		return snapshot, err
@@ -147,7 +162,7 @@ func (s *store) list() (Snapshot, error) {
 		snapshot.Workflows = append(snapshot.Workflows, Workflow{ID: w[0], Name: w[1], Folder: w[2], DestinationFolder: w[3], CreatedAt: w[4]})
 	}
 	runs, err := s.query(`SELECT r.id,r.workflow_id,w.name,r.started_at,r.finished_at,r.status,r.reason
-FROM runs r JOIN workflows w ON w.id=r.workflow_id ORDER BY r.started_at DESC,r.id DESC LIMIT 50`)
+FROM runs r JOIN workflows w ON w.id=r.workflow_id UNION ALL SELECT id,'',name,started_at,finished_at,status,reason FROM media_runs ORDER BY 4 DESC,1 DESC LIMIT 50`)
 	if err != nil {
 		return snapshot, err
 	}
@@ -226,6 +241,12 @@ func reasonMessage(code string) string {
 	switch code {
 	case "":
 		return ""
+	case "player_unavailable":
+		return unavailable.Error()
+	case "already_set":
+		return "VLC already matched the approved state. No command was sent."
+	case "playback_uncertain":
+		return "Playback could not be confirmed. Check VLC before trying again."
 	case "destination_exists":
 		return "That name already exists. Shadow left it unchanged."
 	case "folder_unavailable":

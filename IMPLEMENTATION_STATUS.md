@@ -49,3 +49,9 @@ The first download capability accepts up to 1 MiB of local text, CSV or JSON. It
 ## Desktop 0.4.0 guided first run
 
 **TESTED on Kubuntu Wayland.** The extracted package created a private sample, required consent, saved without copying, verified the first copy, refused an existing destination, then verified a renamed copy. The test checked persisted activity and omission of filenames. Same-folder and cross-folder regression cases used fixture selections after dismissing actual native choosers. GTK still reported a parent-window export warning.
+
+## 0.5.0 native playback
+
+**TESTED on Kubuntu Wayland.** The extracted package observed and verified VLC play and pause on a private session bus. WebKit acceptance covered unchanged state, review, explicit approval, replay, repeated run, revocation and history. Backend checks exercised unavailable players, stale approval and the inverse play action. Same-folder, cross-folder and sample regressions passed. Chrome reported 10 passing results including the isolated Dolphin handoff.
+
+The native scope is the primary system VLC player. The test changed playback through MPRIS using silent audio. It did not click the VLC window. Arbitrary native click capture, app-to-app workflow composition and other OS adapters remain open.
