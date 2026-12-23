@@ -1,5 +1,7 @@
 # Shadow
 
+[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.7](https://github.com/adityaapraveen/shadow/releases/tag/v0.7.0-preview.1)
+
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
 Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The desktop app and Chrome extension run independently. Each keeps its own approvals and activity on your machine.

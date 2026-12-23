@@ -63,3 +63,7 @@ The native scope is the primary system VLC player. The test changed playback thr
 ## Desktop 0.7.0 home
 
 Playwright exercised the in-memory preview and navigation at desktop and phone widths. The native package passed the isolated Dolphin handoff, VLC, same-folder and cross-folder tests on Wayland. An initial WebKit test returned unsupported result type during startup. An isolated retry and a subsequent complete suite passed. The preview creates no desktop activity entries.
+
+## Website
+
+Tested the shared in-memory preview, workflow navigation, disclosure controls, release link and viewport width in Playwright at 1280 × 850 and 390 × 844. The smaller viewport uses reduced motion. Browser visitors cannot invoke the installed desktop backend.
