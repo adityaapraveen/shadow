@@ -7,6 +7,7 @@ output=dist/desktop
 mkdir -p "$output/ui"
 cp desktop/shadow.py "$output/shadow.py"
 cp desktop/ui/* "$output/ui/"
+python3 desktop/render.py desktop "$output/ui/index.html"
 cp LICENSE "$output/LICENSE"
 goroot=$("$go_bin" env GOROOT)
 cp "$goroot/LICENSE" "$output/LICENSE-go"

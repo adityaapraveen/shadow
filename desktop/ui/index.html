@@ -5,23 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src shadow:; style-src shadow:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <title>Shadow</title>
+  <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="app.css">
+  <script defer src="home.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <div class="layout">
-    <aside class="sidebar" aria-label="Workspace">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div><strong>Shadow</strong><span>Personal automation</span></div>
-      </div>
-      <nav>
-        <button id="nav-workflows" aria-current="page"><span aria-hidden="true">▤</span> Workflows</button>
-        <button id="nav-media"><span aria-hidden="true">▷</span> VLC playback</button>
-        <button id="nav-activity"><span aria-hidden="true">◷</span> Activity</button>
+    <header class="mast">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Shadow</div>
+      <nav aria-label="Workspace">
+        <button id="nav-workflows" aria-current="page">Workflows</button>
+        <button id="nav-media">VLC playback</button>
+        <button id="nav-activity">Activity</button>
       </nav>
-      <div class="local"><span aria-hidden="true"></span> Local workspace</div>
-    </aside>
+      <span class="local">Local workspace</span>
+    </header>
 
     <main>
       <header class="page-header">
@@ -35,13 +34,16 @@
       <p id="message" role="alert" hidden></p>
 
       <section id="workflows" aria-labelledby="heading">
-        <div class="empty" id="empty-workflows">
-          <div class="file-motif" aria-hidden="true"><span></span><span></span></div>
-          <h2>Make your first verified copy</h2>
-          <p>Create a sample report in a private practice folder, or choose your own file. You’ll review the details before running.</p>
-          <div class="starter-actions">
-            <button class="primary" id="sample">Create sample report</button>
-            <button class="secondary" id="first-copy">Use my own file</button>
+        <div id="empty-workflows">
+          <!-- hero -->
+          <button class="primary" id="sample"><span>Create sample report</span> <span aria-hidden="true">→</span></button>
+          <!-- end-hero -->
+          <div class="start enter">
+            <h2>Start a workflow</h2>
+            <div class="choices">
+              <button id="first-copy"><span class="folder-icon" aria-hidden="true"></span><span>Use my own file<small>Copy a file between approved folders.</small></span><span aria-hidden="true">↗</span></button>
+              <button id="first-media"><span class="cone" aria-hidden="true"></span><span>Teach VLC playback<small>Play or pause the current track.</small></span><span aria-hidden="true">↗</span></button>
+            </div>
           </div>
         </div>
         <div class="workflow-list" id="workflow-list" hidden></div>

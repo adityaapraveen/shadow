@@ -59,3 +59,7 @@ The native scope is the primary system VLC player. The test changed playback thr
 ## Desktop 0.6.0 verified copy handoff
 
 **TESTED on Kubuntu Wayland.** The packaged app submitted a verified practice copy to an isolated Dolphin instance, displayed its acknowledgement and cleared the per-run choice. File collisions, subsequent runs, VLC playback, same-folder and cross-folder copies passed. Chrome reported 10 passing results. The native chooser tests still supply fixture paths after dismissal. Dolphin's visible selection remains unverified.
+
+## Desktop 0.7.0 home
+
+Playwright exercised the in-memory preview and navigation at desktop and phone widths. The native package passed the isolated Dolphin handoff, VLC, same-folder and cross-folder tests on Wayland. An initial WebKit test returned unsupported result type during startup. An isolated retry and a subsequent complete suite passed. The preview creates no desktop activity entries.

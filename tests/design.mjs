@@ -1,0 +1,42 @@
+import { chromium } from "playwright";
+import { readFile, mkdir } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+const browser = await chromium.launch({executablePath:process.env.SHADOW_BROWSER,chromiumSandbox:true});
+await mkdir("dist/design",{recursive:true});
+try {
+  for (const [width,height] of [[1280,850],[390,844]]) {
+    for(const target of process.argv.slice(2)) {
+      const page=await browser.newPage({viewport:{width,height}, reducedMotion:width<500?"reduce":"no-preference"});
+      const errors=[];
+      page.on("pageerror",err=>errors.push(err.message));
+      await page.route("http://preview.test/**",async route=>{
+        const file=new URL(route.request().url()).pathname.slice(1)||"index.html";
+        if (!/^[a-z.-]+$/.test(file)) return route.abort();
+        const data=await readFile(join("dist",target==="desktop"?"desktop/ui":target,file),"utf8");
+        await route.fulfill({contentType:file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":"text/css",body:data.replaceAll("shadow:","'self'")});
+      });
+      if(target==="desktop") await page.addInitScript(()=>{
+        window.webkit={messageHandlers:{shadow:{postMessage(raw){
+          const {id,op}=JSON.parse(raw);
+          const value=op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
+          queueMicrotask(()=>window.shadowReply(id,{value}));
+        }}}};
+      });
+      await page.goto("http://preview.test/");
+      await page.waitForTimeout(1250);
+      await page.screenshot({path:"dist/design/"+target+"-"+width+".png",fullPage:true});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('button,a')].filter(x=>x.offsetWidth).every(x=>x.getBoundingClientRect().right<=innerWidth+1)),true);
+      await page.click("#try-run");
+      await page.getByText(/Verified ·/).waitFor({timeout:5000});
+      if(target==="desktop"){
+        await page.click("#first-media");await page.locator("#media").waitFor();
+        await page.click("#nav-workflows");await page.click("#sample");await page.locator("#editor").waitFor();
+        await page.screenshot({path:"dist/design/editor-"+width+".png",fullPage:true});
+      }
+      assert.deepEqual(errors,[]);
+      console.log(target,width,"passed");
+      await page.close();
+    }
+  }
+} finally {await browser.close();}

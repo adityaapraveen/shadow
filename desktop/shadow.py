@@ -18,7 +18,7 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gio, GLib, Gtk, WebKit2
 
 ORIGIN = "shadow://app/"
-ASSETS = {"index.html": "text/html", "app.js": "text/javascript", "app.css": "text/css"}
+ASSETS = {"index.html": "text/html", "home.js": "text/javascript", "home.css": "text/css", "app.js": "text/javascript", "app.css": "text/css"}
 DIR = Path(__file__).resolve().parent
 
 
