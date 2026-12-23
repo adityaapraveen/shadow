@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 sh build-desktop.sh
-version=0.5.0
+version=0.6.0
 arch=$(dpkg --print-architecture)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
@@ -21,7 +21,7 @@ Architecture: $arch
 Section: utils
 Priority: optional
 Maintainer: Shadow contributors <maintainers@example.invalid>
-Depends: systemd, libc6 (>= 2.39), libsqlite3-0 (>= 3.37), python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
+Depends: libglib2.0-0t64, systemd, libc6 (>= 2.39), libsqlite3-0 (>= 3.37), python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
 Suggests: vlc
 Description: Local workflow authoring and replay
  Shadow records or teaches supported tasks and verifies the result after execution.

@@ -53,7 +53,7 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
+  for (const id of ["reveal", "nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
     "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
   }
@@ -107,6 +107,7 @@ function startEditor(item, example) {
   workflow = item;
   selection = chosenDestination = approval = undefined;
   element("copy-form").reset();
+  element("reveal-choice").hidden = !item;
   element("consent").checked = false;
   element("review").hidden = true;
   element("copy-form").hidden = false;
@@ -248,9 +249,11 @@ element("copy-form").addEventListener("submit", action(async () => {
     setBusy(true);
     progress("Copying and verifying…");
     try {
-      const run = await call("run", { workflowId: workflow.id, files });
+      const reveal = element("reveal").checked;
+      element("reveal").checked = false;
+      const run = await call("run", { workflowId: workflow.id, files, reveal });
       progress(run.status === "verified"
-        ? "Verified. Shadow created the copy and matched its contents."
+        ? "Verified. Shadow created the copy and matched its contents. " + run.reason
         : (states[run.status] ?? run.status) + ". " + run.reason);
       stopping = false;
       element("stop").hidden = true;

@@ -55,3 +55,7 @@ The first download capability accepts up to 1 MiB of local text, CSV or JSON. It
 **TESTED on Kubuntu Wayland.** The extracted package observed and verified VLC play and pause on a private session bus. WebKit acceptance covered unchanged state, review, explicit approval, replay, repeated run, revocation and history. Backend checks exercised unavailable players, stale approval and the inverse play action. Same-folder, cross-folder and sample regressions passed. Chrome reported 10 passing results including the isolated Dolphin handoff.
 
 The native scope is the primary system VLC player. The test changed playback through MPRIS using silent audio. It did not click the VLC window. Arbitrary native click capture, app-to-app workflow composition and other OS adapters remain open.
+
+## Desktop 0.6.0 verified copy handoff
+
+**TESTED on Kubuntu Wayland.** The packaged app submitted a verified practice copy to an isolated Dolphin instance, displayed its acknowledgement and cleared the per-run choice. File collisions, subsequent runs, VLC playback, same-folder and cross-folder copies passed. Chrome reported 10 passing results. The native chooser tests still supply fixture paths after dismissal. Dolphin's visible selection remains unverified.
