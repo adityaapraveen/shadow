@@ -29,6 +29,12 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('button,a')].filter(x=>x.offsetWidth).every(x=>x.getBoundingClientRect().right<=innerWidth+1)),true);
       await page.click("#try-run");
       await page.getByText(/Verified ·/).waitFor({timeout:5000});
+      if(target==="site"){
+        await page.click("a[href='#workflows']");
+        await page.getByText("Play or pause VLC",{exact:true}).click();
+        assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
+        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.7\.0_amd64\.deb$/);
+      }
       if(target==="desktop"){
         await page.click("#first-media");await page.locator("#media").waitFor();
         await page.click("#nav-workflows");await page.click("#sample");await page.locator("#editor").waitFor();

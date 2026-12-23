@@ -1,0 +1,30 @@
+.mast .secondary{min-height:36px;padding:8px 15px}
+.version{margin-top:15px;font-size:12px}
+.version a:hover,footer a:hover{color:white;text-decoration:underline}
+.pitch .primary{gap:12px}
+.pitch svg{width:19px;height:19px}
+section,footer{border-top:1px solid var(--line)}
+section{padding:65px 0 85px}
+section h2{font-size:clamp(31px,3.45vw,48px);letter-spacing:-.055em}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:44px}
+.timeline span{font:13px monospace;color:#99c0fa;display:flex;align-items:center;gap:18px}
+.timeline span:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#92b9ff66,transparent)}
+h3{font-size:21px;font-weight:550;letter-spacing:-.035em;margin:19px 0 10px}
+#workflows{display:grid;grid-template-columns:.9fr 1fr;gap:10%}
+#workflows p{max-width:440px;margin-top:14px}
+details{border-bottom:1px solid var(--line);padding:21px 0}
+details:first-child{padding-top:6px}
+summary{cursor:pointer;list-style:none;font-size:19px;font-weight:520;letter-spacing:-.03em;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--accent)}
+details[open] summary:after{content:"−"}
+footer{display:flex;align-items:center;gap:22px;padding:30px 0 50px;color:var(--muted);font-size:14px}
+footer .brand{margin-right:auto;color:white;font-size:19px}
+@media(max-width:700px){
+  section{padding:40px 0}
+  .timeline,#workflows{grid-template-columns:1fr;gap:30px}
+  h3{margin:10px 0 6px}
+  .timeline{margin-top:24px}
+  footer{gap:14px}
+  .pitch .primary{font-size:14px}
+}
