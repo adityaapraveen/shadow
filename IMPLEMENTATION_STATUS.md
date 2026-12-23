@@ -71,3 +71,7 @@ Tested the shared in-memory preview, workflow navigation, disclosure controls, r
 ## Desktop 0.8 recording preview
 
 The packaged WebKit app on Kubuntu Wayland recorded and replayed changes from two separate GTK test processes using AT-SPI. Ordered capture, summary, unchanged targets, closed-window refusal, discard and empty recording passed. This is a session-only demonstration of accessible checkbox and toggle state changes. Support for arbitrary buttons, inferred high-level intent, web content and replay after restart is unverified or unimplemented.
+
+## Website recorder demo
+
+The public sample captures only changes to the two switches inside its panel. It resets those sample switches before replay to make the sequence visible. Playwright tested record, summary, replay and reset at 1280 and 390 pixels. The installed desktop instead preserves initial state and skips already-matching controls.

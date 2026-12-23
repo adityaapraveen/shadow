@@ -33,6 +33,6 @@ For a downloadable preview, build the committed revision with the instructions i
 
 ## Desktop landing page
 
-Run `sh build-site.sh` and serve `dist/site` with `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/site`. The site shares the static hero and local in-memory demo with the desktop shell. Only the four generated site files are deployed to GitHub Pages. Update the version and download URL in website/index.html and its test when publishing a new desktop package.
+Run `sh build-site.sh` and serve `dist/site` with `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/site`. The site shares the static hero and local in-memory demo with the desktop shell. Only the generated site files are deployed to GitHub Pages. Update the version and download URL in website/index.html and its test when publishing a new desktop package.
 
 After building the site and desktop, use `SHADOW_BROWSER=/usr/bin/google-chrome node tests/design.mjs desktop site` to check both layouts and capture screenshots in dist/design.

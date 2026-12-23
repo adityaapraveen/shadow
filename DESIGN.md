@@ -1,6 +1,6 @@
 # Shadow desktop design
 
-The start screen pairs a working in-memory copy demonstration with the action to create a real sample. The preview compares the bytes of two separate arrays. It never uses the native bridge. The installed desktop app asks for approval before running a file copy or controlling VLC. Returning users see saved workflows and their scoped paths.
+The desktop starts with a recording control and an ordered timeline. The public site confines its interactive demonstration to two in-page switches. It never uses the native bridge. The installed desktop app asks for approval before running a file copy or controlling VLC. Returning users see saved workflows and their scoped paths.
 
 ## Shared design
 
