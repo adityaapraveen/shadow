@@ -74,3 +74,4 @@ input[type=text]::placeholder { color: #959fb5; }
 #watch-summary {padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #watch-summary p:first-child {color:var(--ink);font-weight:560}
 #watch-summary p+p {margin-top:5px;font-size:14px}
+#watch-steps label, #watch-steps input[type=text] {display:block;margin-top:8px;font-size:14px}

@@ -75,3 +75,7 @@ The packaged WebKit app on Kubuntu Wayland recorded and replayed changes from tw
 ## Website recorder demo
 
 The public sample captures only changes to the two switches inside its panel. It resets those sample switches before replay to make the sequence visible. Playwright tested record, summary, replay and reset at 1280 and 390 pixels. The installed desktop instead preserves initial state and skips already-matching controls.
+
+## Desktop native field and button preview
+
+A synthetic GTK test exposed a named single-line field, a password control and a button focus notification. On Wayland, the recorder grouped edits, omitted demonstrated text, accepted a fresh binding, verified its read-back and invoked the confirmed button. A separate fixture output confirmed the new text. Button focus is a candidate only. This does not establish global mouse capture.

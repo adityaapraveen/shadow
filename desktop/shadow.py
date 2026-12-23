@@ -108,7 +108,7 @@ class Shadow(Gtk.Application):
             return
         try:
             raw = result.get_js_value().to_string()
-            if len(raw) > 16_384:
+            if len(raw) > 131_072:
                 return
             message = json.loads(raw)
             key, operation = message["id"], message["op"]
@@ -118,7 +118,7 @@ class Shadow(Gtk.Application):
             return
 
         controls = {"watch": self.recorder.start, "watchStop": self.recorder.stop,
-                    "watchDiscard": self.recorder.clear, "watchReplay": self.recorder.replay,
+                    "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks")),
                     "watchCancel": self.recorder.cancel}
         if operation in controls:
             if self.dialog or self.process:

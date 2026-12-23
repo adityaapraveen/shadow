@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.8.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.9.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.8.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.9.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -57,3 +57,9 @@ Install the AT-SPI introspection package `gir1.2-atspi-2.0` for a source build. 
 The desktop recorder keeps one session in memory until you discard it or close Shadow. Keep the same windows and controls available. If a control already matches, the action is skipped. To see a change during a test, manually reverse the demonstrated settings after stopping. Recording stops after 120 seconds or 32 captured steps.
 
 Only supported accessibility events are observed. Ordinary buttons, typing, gestures and web document contents are outside this recorder. App-generated changes may appear too. There is no way to count every missing interaction. Review the entire timeline before permitting any change and discard incomplete or sensitive demonstrations.
+
+## Field edits and button review in 0.9
+
+The recorder also detects edits to accessible, named, single-line native fields. It groups consecutive edits without reading the event text. Supply fresh replacement text for each field in review. Replay replaces the entire field, then checks the value. Password roles and recognizable credential labels are excluded. Avoid demonstrating sensitive workflows.
+
+A focused push button is a candidate. Keyboard navigation and app activation can also cause focus. Check **Press on replay** separately for each intended button. Shadow reports dispatch separately because it cannot verify arbitrary app outcomes. A button that never takes focus may be missed.
