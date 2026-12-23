@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 go_bin="${GO:-go}"
 output=dist/desktop
 mkdir -p "$output/ui"
-cp desktop/shadow.py "$output/shadow.py"
+cp desktop/shadow.py desktop/recorder.py "$output/"
 cp desktop/ui/* "$output/ui/"
 python3 desktop/render.py desktop "$output/ui/index.html"
 cp LICENSE "$output/LICENSE"

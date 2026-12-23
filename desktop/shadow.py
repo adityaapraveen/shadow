@@ -22,9 +22,15 @@ ASSETS = {"index.html": "text/html", "home.js": "text/javascript", "home.css": "
 DIR = Path(__file__).resolve().parent
 
 
+# Tests also load the installed shell by absolute path.
+sys.path.insert(0, str(DIR))
+from recorder import Recorder, Unavailable
+
+
 class Shadow(Gtk.Application):
     def __init__(self, backend, data_dir=None, application_id="org.shadow.Desktop"):
         super().__init__(application_id=application_id)
+        self.recorder = Recorder(self.update_recording)
         self.backend = backend
         self.data_dir = data_dir
         self.window = None
@@ -92,6 +98,11 @@ class Shadow(Gtk.Application):
             args = json.dumps([key, response], ensure_ascii=True)
             self.view.evaluate_javascript("window.shadowReply(..." + args + ")", -1, None, None)
 
+    def update_recording(self, state):
+        if self.view:
+            self.window.set_title("Recording · Shadow" if state["recording"] else "Shadow")
+            self.view.evaluate_javascript("window.recordingChanged(" + json.dumps(state) + ")", -1, None, None)
+
     def on_message(self, _manager, result):
         if self.view.get_uri() != ORIGIN + "index.html":
             return
@@ -106,6 +117,24 @@ class Shadow(Gtk.Application):
         except (TypeError, ValueError, KeyError):
             return
 
+        controls = {"watch": self.recorder.start, "watchStop": self.recorder.stop,
+                    "watchDiscard": self.recorder.clear, "watchReplay": self.recorder.replay,
+                    "watchCancel": self.recorder.cancel}
+        if operation in controls:
+            if self.dialog or self.process:
+                self.reply(key, {"error": "Finish the current operation first."})
+                return
+            try:
+                controls[operation]()
+                state = self.recorder.snapshot()
+                self.window.set_title("Recording · Shadow" if state["recording"] else "Shadow")
+                self.reply(key, {"value": state})
+            except (Unavailable, GLib.Error):
+                self.reply(key, {"error": "Desktop accessibility is unavailable or the session is busy."})
+            return
+        if self.recorder.listener or self.recorder.running:
+            self.reply(key, {"error": "Stop recording or replay first."})
+            return
         if operation in {"chooseSource", "chooseDestination"}:
             self.choose_path(key, message.get("folder"), directory=operation == "chooseDestination")
         elif operation == "cancel":
@@ -182,6 +211,7 @@ class Shadow(Gtk.Application):
 
     def do_shutdown(self):
         self.view = None
+        self.recorder.clear()
         if self.terminate_process():
             try:
                 self.process.wait(timeout=3)

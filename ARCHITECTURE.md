@@ -96,3 +96,9 @@ A run holds the workspace lock, records intent in SQLite, and resolves the curre
 ## Desktop copy and file manager handoff
 
 The run form sends a one-time reveal flag alongside the copy inputs. The saved approval still scopes the copy to two specific directory identities. After the destination passes read-back, SQLite records a verified copy with an unconfirmed handoff before dispatch. The Linux host reopens the folder without following symlinks and compares the destination inode with the publication receipt. A cancelled run or changed path skips dispatch. GIO sends a single encoded file URI to FileManager1.ShowItems over the session bus. The manager may resolve the path asynchronously, so a successful reply confirms acceptance only. A crash, timeout or missing acknowledgement cannot repeat the copy or the handoff.
+
+## One-button desktop demonstrations
+
+The trusted WebKit view requests start and stop. The GTK process registers a temporary AT-SPI checked-state listener. It retains live control references, process and window identity, app and control names, action index, role and target state in memory. The WebKit renderer receives display data only. Replay accepts no target supplied by the renderer. The two-line summary is generated locally from observed labels and states.
+
+Preflight examines all targets before dispatch. The host rechecks control identity before each operation, journals pending actions in memory and polls the requested checked state. A mismatch or missing acknowledgement halts execution without a retry. Stopping cannot reverse completed changes. This session-only path does not create durable SQLite workflows or activity records. Rebinding targets after restart and interpreting arbitrary interactions remain open.

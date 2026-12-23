@@ -34,12 +34,18 @@
       <p id="message" role="alert" hidden></p>
 
       <section id="workflows" aria-labelledby="heading">
-        <div id="empty-workflows">
+        <div id="recorder">
           <!-- hero -->
-          <button class="primary" id="sample"><span>Create sample report</span> <span aria-hidden="true">→</span></button>
+          <button class="primary" id="watch">● Start recording</button>
+          <button class="secondary" id="discard" hidden>Discard</button>
+          <small class="privacy">Native checkboxes and toggles only · 2 min max<br>No typing, screenshots or ordinary button clicks.</small>
           <!-- end-hero -->
+        </div>
+        <div id="empty-workflows">
           <div class="start enter">
-            <h2>Start a workflow</h2>
+            <h2>Other tools</h2>
+            <button class="inline-action" id="sample"><span>Create sample report</span></button>
+
             <div class="choices">
               <button id="first-copy"><span class="folder-icon" aria-hidden="true"></span><span>Use my own file<small>Copy a file between approved folders.</small></span><span aria-hidden="true">↗</span></button>
               <button id="first-media"><span class="cone" aria-hidden="true"></span><span>Teach VLC playback<small>Play or pause the current track.</small></span><span aria-hidden="true">↗</span></button>

@@ -19,7 +19,9 @@ try {
       if(target==="desktop") await page.addInitScript(()=>{
         window.webkit={messageHandlers:{shadow:{postMessage(raw){
           const {id,op}=JSON.parse(raw);
-          const value=op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
+          const value=op==="watch"?{recording:true,steps:[]}:
+            op==="watchStop"?{recording:false,steps:[{app:"Canvas",label:"Show grid",checked:true},{app:"Editor",label:"Snap to grid",checked:true}]}:
+            op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
           queueMicrotask(()=>window.shadowReply(id,{value}));
         }}}};
       });
@@ -27,15 +29,20 @@ try {
       await page.waitForTimeout(1250);
       await page.screenshot({path:"dist/design/"+target+"-"+width+".png",fullPage:true});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('button,a')].filter(x=>x.offsetWidth).every(x=>x.getBoundingClientRect().right<=innerWidth+1)),true);
-      await page.click("#try-run");
-      await page.getByText(/Verified ·/).waitFor({timeout:5000});
       if(target==="site"){
+        await page.click("#try-run");
+        await page.getByText(/Verified ·/).waitFor({timeout:5000});
         await page.click("a[href='#workflows']");
         await page.getByText("Play or pause VLC",{exact:true}).click();
         assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
         assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.7\.0_amd64\.deb$/);
       }
       if(target==="desktop"){
+        await page.click("#watch");
+        await page.click("#watch");
+        await page.locator("#watch-summary").waitFor();
+        assert.equal(await page.locator("#watch-summary p").count(),2);
+        await page.screenshot({path:"dist/design/summary-"+width+".png",fullPage:true});
         await page.click("#first-media");await page.locator("#media").waitFor();
         await page.click("#nav-workflows");await page.click("#sample");await page.locator("#editor").waitFor();
         await page.screenshot({path:"dist/design/editor-"+width+".png",fullPage:true});

@@ -29,38 +29,42 @@
     }
   }
 
-  const run = document.getElementById("try-run");
-  const demo = document.querySelector(".demo");
-  const status = document.getElementById("demo-status");
-  const steps = [...demo.querySelectorAll("li")];
-  const wait = () => new Promise(resolve => setTimeout(resolve,reduce.matches ? 0 : 590));
-  run.addEventListener("click", async () => {
-    run.disabled = true;
-    demo.classList.add("running");
-    steps.forEach(step => step.className = "");
-    let source, copy;
-    const ops = [
-      () => { source = new TextEncoder().encode("Weekly report\nCompleted tasks: 12\nOpen tasks: 3\n"); },
-      () => { copy = source.slice(); },
-      () => { if (!source.every((byte,i) => byte === copy[i])) throw Error(); },
-    ];
-    try {
-      for (const [i,step] of steps.entries()) {
-        status.textContent = ["Reading…","Copying…","Verifying…"][i];
-        step.className = "current";
-        await wait();
-        ops[i]();
-        step.className = "complete";
+  function preparePreview() {
+    if (!document.getElementById("try-run")) return;
+    const run = document.getElementById("try-run");
+    const demo = document.querySelector(".demo");
+    const status = document.getElementById("demo-status");
+    const steps = [...demo.querySelectorAll("li")];
+    const wait = () => new Promise(resolve => setTimeout(resolve,reduce.matches ? 0 : 590));
+    run.addEventListener("click", async () => {
+      run.disabled = true;
+      demo.classList.add("running");
+      steps.forEach(step => step.className = "");
+      let source, copy;
+      const ops = [
+        () => { source = new TextEncoder().encode("Weekly report\nCompleted tasks: 12\nOpen tasks: 3\n"); },
+        () => { copy = source.slice(); },
+        () => { if (!source.every((byte,i) => byte === copy[i])) throw Error(); },
+      ];
+      try {
+        for (const [i,step] of steps.entries()) {
+          status.textContent = ["Reading…","Copying…","Verifying…"][i];
+          step.className = "current";
+          await wait();
+          ops[i]();
+          step.className = "complete";
+        }
+        status.textContent = "Verified · " + copy.length + " bytes";
+      } catch {
+        status.textContent = "Preview failed";
+      } finally {
+        run.querySelector("span").textContent = "Run again";
+        demo.classList.remove("running");
+        run.disabled = false;
       }
-      status.textContent = "Verified · " + copy.length + " bytes";
-    } catch {
-      status.textContent = "Preview failed";
-    } finally {
-      run.querySelector("span").textContent = "Run again";
-      demo.classList.remove("running");
-      run.disabled = false;
-    }
-  });
+    });
+  }
+  preparePreview();
   const observer = new IntersectionObserver(items => {
     for(const item of items) if(item.isIntersecting) {
       item.target.classList.add("visible");
