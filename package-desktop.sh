@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 sh build-desktop.sh
-version=0.6.0
+version=0.7.0
 arch=$(dpkg --print-architecture)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM

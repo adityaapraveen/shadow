@@ -53,7 +53,7 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["reveal", "nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
+  for (const id of ["first-media", "reveal", "nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
     "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
   }
@@ -211,7 +211,7 @@ element("back-to-workflows").addEventListener("click", action(showWorkflows));
 element("nav-activity").addEventListener("click", action(showActivity));
 element("sample").addEventListener("click", action(async () => {
   sample ??= await call("sample");
-  element("sample").textContent = "Use sample report";
+  element("sample").firstElementChild.textContent = "Use sample report";
   startEditor(undefined, sample);
   element("workflow-name").value = "Back up weekly report";
 }));
@@ -219,6 +219,7 @@ element("destination").addEventListener("input", () => {
   progress();
   alert();
 });
+element("first-media").addEventListener("click", () => element("nav-media").click());
 element("first-copy").addEventListener("click", action(() => startEditor()));
 element("new-copy").addEventListener("click", action(() => startEditor()));
 element("back").addEventListener("click", action(showWorkflows));
