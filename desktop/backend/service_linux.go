@@ -67,6 +67,8 @@ func Handle(ctx context.Context, dataDir string, request Request) (any, error) {
 		return nil, err
 	}
 	switch request.Op {
+	case "sample":
+		return createSample(dataDir)
 	case "list":
 		return s.list()
 	case "save":

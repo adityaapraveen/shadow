@@ -9,6 +9,7 @@ let workflow;
 let selection;
 let chosenDestination;
 let approval;
+let sample;
 let busy = false;
 let stopping = false;
 
@@ -52,7 +53,7 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
+  for (const id of ["sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
     "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
   }
@@ -102,7 +103,7 @@ function showActivity() {
   show("activity", "Activity", "Review the results of recent runs in this workspace.");
 }
 
-function startEditor(item) {
+function startEditor(item, example) {
   workflow = item;
   selection = chosenDestination = approval = undefined;
   element("copy-form").reset();
@@ -117,12 +118,17 @@ function startEditor(item) {
     : "Choose an example file and where its copy should go.";
   element("preview").textContent = item ? "Run and verify" : "Review workflow →";
   element("destination-choice").hidden = !!item;
+  selection = example;
   showScope();
-  element("source-file").textContent = "No file selected";
+  element("source-file").textContent = example?.source ?? "No file selected";
+  element("destination").value = example?.destination ?? suggestedFilename();
+  if (item && example) {
+    element("form-help").textContent = "Workflow saved. Run this copy now or go back to run it later.";
+  }
   progress();
   show("editor", item ? "Run workflow" : "Teach a file copy",
     item ? "Supply the filenames for this run." : "Show Shadow what one successful copy should look like.");
-  requestAnimationFrame(() => element(item ? "pick-source" : "workflow-name").focus());
+  requestAnimationFrame(() => element(item ? (example ? "preview" : "pick-source") : "workflow-name").focus());
 }
 
 function destinationPath() {
@@ -201,6 +207,16 @@ async function refresh() {
 element("nav-workflows").addEventListener("click", action(showWorkflows));
 element("back-to-workflows").addEventListener("click", action(showWorkflows));
 element("nav-activity").addEventListener("click", action(showActivity));
+element("sample").addEventListener("click", action(async () => {
+  sample ??= await call("sample");
+  element("sample").textContent = "Use sample report";
+  startEditor(undefined, sample);
+  element("workflow-name").value = "Back up weekly report";
+}));
+element("destination").addEventListener("input", () => {
+  progress();
+  alert();
+});
 element("first-copy").addEventListener("click", action(() => startEditor()));
 element("new-copy").addEventListener("click", action(() => startEditor()));
 element("back").addEventListener("click", action(showWorkflows));
@@ -237,11 +253,11 @@ element("copy-form").addEventListener("submit", action(async () => {
         : (states[run.status] ?? run.status) + ". " + run.reason);
       stopping = false;
       element("stop").hidden = true;
-      await refresh();
     } catch (error) {
       progress();
       throw error;
     }
+    await refresh();
     return;
   }
   const checked = await call("preview", {
@@ -268,10 +284,12 @@ element("consent").addEventListener("change", (event) => {
 });
 element("save").addEventListener("click", action(async () => {
   if (!approval || !element("consent").checked) return;
-  await call("save", approval);
-  approval = undefined;
-  await refresh();
-  showWorkflows();
+  const saved = await call("save", approval);
+  const example = { folder: saved.folder, ...approval.files };
+  // Leave the consent screen as soon as save commits, even if refreshing fails.
+  snapshot.workflows.unshift(saved);
+  render();
+  startEditor(saved, example);
 }));
 element("stop").addEventListener("click", async () => {
   element("stop").disabled = true;

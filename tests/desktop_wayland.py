@@ -61,6 +61,8 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
         ]
     else:
         destination_phases = [("source selected", source_ready + json.dumps(copy.name), submit)]
+    sample = os.environ.get("SHADOW_TEST_SAMPLE") == "1"
+    ready = truth + " && !document.querySelector('#nav-workflows').disabled"
     phases = [
         ("app ready", truth + " && !document.querySelector('#nav-workflows').disabled", """
           document.querySelector('#first-copy').click();
@@ -81,6 +83,9 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
           document.querySelector('#consent').click();
           document.querySelector('#save').click();
         """),
+        ("saved and ready", source_ready + json.dumps(copy.name) + " && document.querySelector('#destination-choice').hidden", """
+          document.querySelector('#back').click();
+        """),
         ("saved workflow", "Boolean(document.querySelector('.workflow-card button:not(:disabled)'))", """
           document.querySelector('.workflow-card button').click();
         """),
@@ -94,13 +99,34 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
         """),
         ("activity recorded", "document.querySelector('#run-list').textContent.includes('Verified')", None),
     ]
+    if sample:
+        expected_name = "weekly-report-copy.txt"
+        phases = [
+            ("app ready", ready, "document.querySelector('#sample').click();"),
+            ("sample ready", source_ready + json.dumps(expected_name), submit),
+            ("sample review", "!document.querySelector('#review').hidden && !document.querySelector('#consent').disabled", """
+              if (!document.querySelector('#save').disabled) throw Error('Missing consent gate');
+              document.querySelector('#consent').click();
+              document.querySelector('#save').click();
+            """),
+            ("saved and ready", source_ready + json.dumps(expected_name) + " && document.querySelector('#destination-choice').hidden", submit),
+            ("first run", ready + " && document.querySelector('#progress').textContent.startsWith('Verified.')", submit),
+            ("collision", ready + " && document.querySelector('#progress').textContent.includes('already exists')", """
+              const field = document.querySelector('#destination');
+              field.value = 'another.txt';
+              field.dispatchEvent(new Event('input'));
+              if (!document.querySelector('#progress').hidden) throw Error('Stale status');
+              document.querySelector('#copy-form').requestSubmit();
+            """),
+            *phases[-2:],
+        ]
     position = 0
     outstanding = False
     deadline = time.monotonic() + 35
     success = False
 
     def evaluated(view, result, _unused):
-        global position, outstanding, success
+        global position, outstanding, success, original, copy
         outstanding = False
         try:
             match = view.evaluate_javascript_finish(result).to_boolean()
@@ -111,7 +137,12 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
         if not match:
             return
         label, _, _ = phases[position]
-        if label == "saved workflow" and copy.exists():
+        if sample and label == "sample ready":
+            original, = state.glob("practice-*/weekly-report.txt")
+            copy = original.with_name(expected_name)
+            assert original.parent.stat().st_mode & 0o077 == 0
+            assert original.stat().st_mode & 0o077 == 0
+        if label in {"saved and ready", "saved workflow"} and copy.exists():
             print("Approval should leave filesystem unchanged", file=sys.stderr)
             app.quit()
             return
@@ -151,12 +182,21 @@ with tempfile.TemporaryDirectory(prefix="shadow-desktop-check-") as workspace:
     GLib.timeout_add(100, tick)
     app.run(["shadow-acceptance"])
     expected_choosers = {False, True} if cross_folder else {False}
+    if sample:
+        expected_choosers = set()
     assert success and app.opened_choosers == expected_choosers, "Desktop flow or native chooser check did not finish"
     assert copy.read_bytes() == original.read_bytes(), "Copy contents changed"
 
     response = subprocess.run([binary, "-data-dir", str(state)], input=b'{"op":"list"}',
                               capture_output=True, check=True, timeout=10)
     stored = json.loads(response.stdout)["value"]
+    if sample:
+        assert len(stored["workflows"]) == 1
+        assert [r["status"] for r in stored["runs"]] == ["verified", "failed", "verified"]
+        assert original.with_name("another.txt").read_bytes() == original.read_bytes()
+        assert "weekly-report.txt" not in response.stdout.decode() and "another.txt" not in response.stdout.decode()
+        print("Passed: practice copy, collision recovery and history")
+        sys.exit(0)
     assert stored["workflows"][0]["name"] == "Back up meeting notes"
     assert stored["workflows"][0]["folder"] == str(files)
     assert stored["workflows"][0]["destinationFolder"] == str(destination)

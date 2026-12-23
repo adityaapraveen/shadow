@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.3.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.4.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,17 +15,21 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.3.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.4.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
 System installation through Kubuntu's package manager adds the Shadow application launcher. The package is a local unsigned development build.
 
+## Try it with a sample
+
+In an empty workspace, choose **Create sample report**. Shadow creates a small text file in a new private practice folder inside its data directory. Choose **Review workflow**, check the paths, give consent and select **Approve and save**. Select **Run and verify** to create the copy. If you want another copy, change the destination name. Practice files remain on disk so saved workflows can use them again.
+
 ## Teach and run a copy
 
-1. Open **Teach a file copy**, name the workflow and pick a local example file.
+1. Choose **Use my own file** or **Teach a file copy**, name the workflow and pick a local example file.
 2. Keep the source folder as the destination or choose a different existing folder. Choose a filename for the copy. Select **Review workflow** and approve the displayed read and write locations.
-3. Open the saved workflow, choose a file in the approved source folder and confirm the destination filename. Choose **Run and verify**.
+3. Confirm the example inputs or choose another file in the approved source folder. Choose **Run and verify**.
 4. Check **Activity** for the outcome. A verified result means the newly published file had the same SHA-256 as the bytes read from the source.
 
 Each folder is scoped to direct children. A copy in a different folder can keep the original filename. Files are limited to 256 MiB and the adapter rejects symlinks and existing destinations. The filesystem needs support for hard-link publication. The resulting copy is private and preserves content. Permissions, timestamps and other source metadata are outside the copy contract. Stop can prevent publication before the file is linked into place.

@@ -22,6 +22,7 @@ Run these commands on Kubuntu from the checkout.
 ```sh
 sh build-desktop.sh
 GDK_BACKEND=wayland /usr/bin/python3 tests/desktop_wayland.py
+GDK_BACKEND=wayland SHADOW_TEST_SAMPLE=1 /usr/bin/python3 tests/desktop_wayland.py
 GDK_BACKEND=wayland SHADOW_TEST_CROSS_FOLDER=1 /usr/bin/python3 tests/desktop_wayland.py
 sh package-desktop.sh
 ```

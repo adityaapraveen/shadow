@@ -45,3 +45,7 @@ The first download capability accepts up to 1 MiB of local text, CSV or JSON. It
 ## Later milestones
 - **P1 reliability and portability.** NOT_STARTED. Add correction versions, independent read-back, checkpoints and compensation. Validate Kubuntu X11, then Windows and macOS after the Kubuntu support baseline.
 - **P2 models, discovery, mobile and devices.** NOT_STARTED. No OS adapter, OpenAdapt provider, model provider, scheduling, device pairing, MCP or companion app is included.
+
+## Desktop 0.4.0 guided first run
+
+**TESTED on Kubuntu Wayland.** The extracted package created a private sample, required consent, saved without copying, verified the first copy, refused an existing destination, then verified a renamed copy. The test checked persisted activity and omission of filenames. Same-folder and cross-folder regression cases used fixture selections after dismissing actual native choosers. GTK still reported a parent-window export warning.

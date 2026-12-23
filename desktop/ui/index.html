@@ -36,9 +36,12 @@
       <section id="workflows" aria-labelledby="heading">
         <div class="empty" id="empty-workflows">
           <div class="file-motif" aria-hidden="true"><span></span><span></span></div>
-          <h2>No saved workflows</h2>
-          <p>Teach Shadow to copy a file. Pick an example, review where its copy will go, then save the workflow for later.</p>
-          <button class="primary" id="first-copy">Teach a file copy <span aria-hidden="true">↗</span></button>
+          <h2>Make your first verified copy</h2>
+          <p>Create a sample report in a private practice folder, or choose your own file. You’ll review the details before running.</p>
+          <div class="starter-actions">
+            <button class="primary" id="sample">Create sample report</button>
+            <button class="secondary" id="first-copy">Use my own file</button>
+          </div>
         </div>
         <div class="workflow-list" id="workflow-list" hidden></div>
       </section>
@@ -92,7 +95,7 @@
           <div id="review" hidden>
             <div class="card-header">
               <h2>Review and approve</h2>
-              <p>Every run asks for a source file and filename using the approved folders.</p>
+              <p>Saving grants folder access for this workflow. You decide when to run the copy.</p>
             </div>
             <dl class="review-list">
               <div><dt>Workflow</dt><dd id="review-name"></dd></div>
