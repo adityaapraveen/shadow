@@ -11,6 +11,7 @@ let chosenDestination;
 let approval;
 let sample;
 let busy = false;
+let watchState = { recording: false, running: false, steps: [] };
 let stopping = false;
 
 const states = {
@@ -53,6 +54,9 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
+  element("watch").disabled = value;
+  element("discard").disabled = value;
+  value = value || watchState.recording || watchState.running;
   for (const id of ["first-media", "reveal", "nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
     "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
@@ -384,6 +388,66 @@ element("media-next").addEventListener("click", action(async () => {
     renderMedia();
   }
 }));
+
+function summarize(steps, skipped) {
+  const apps = [...new Set(steps.map(step => step.app))];
+  const scope = apps.length < 3 ? apps.join(" and ") : apps.length + " apps";
+  const names = steps.slice(0, 2).map(step => step.label);
+  const first = steps[0];
+  const same = steps.every(step => step.checked === first.checked);
+  const verb = same ? (first.checked ? "enabled " : "disabled ") : "adjusted ";
+  const rest = steps.length - names.length;
+  const items = rest ? names.join(", ") + " and " + rest + " more" : names.join(" and ");
+  const what = "You " + verb + items + " in " + scope + ".";
+  const how = skipped ? "I can only repeat the listed changes. Some controls were skipped." :
+    steps.length === 1 ? "I’ll check the control and turn it " + (first.checked ? "on" : "off") + " if needed." :
+    "I’ll apply these " + steps.length + " changes in order and verify each one.";
+  return [what, how];
+}
+
+window.recordingChanged = (state) => {
+  watchState = state;
+  const {recording, running, steps, result, skipped} = state;
+  const watch = element("watch");
+  watch.textContent = recording ? "■ Stop recording" : running ? "■ Stop replay" :
+    steps.length ? "Approve and replay" : "● Start recording";
+  watch.classList.toggle("recording", recording || running);
+  element("discard").hidden = running || (!recording && !steps.length);
+  element("watch-heading").textContent = recording ? "Recording · " + steps.length + " captured" :
+    steps.length ? "Review · " + steps.length + " captured" : "Your demonstration";
+  const summary = element("watch-summary");
+  summary.hidden = recording || !steps.length;
+  if (!summary.hidden) {
+    const [what, how] = summarize(steps, skipped);
+    summary.firstElementChild.textContent = what;
+    summary.lastElementChild.textContent = how;
+  } else {
+    summary.firstElementChild.textContent = summary.lastElementChild.textContent = "";
+  }
+  const list = element("watch-steps");
+  list.replaceChildren();
+  for (const step of steps) {
+    const row = append(list, "li");
+    append(row, "small", step.app);
+    append(row, "strong", (step.checked ? "Turn on " : "Turn off ") + step.label);
+  }
+  if (recording) list.scrollTop = list.scrollHeight;
+  const hint = recording ? "Change controls in other apps. Return here to stop." :
+    "Changes appear here as you work. Only listed actions can replay in the original open windows.";
+  element("watch-status").textContent = (result || hint) +
+    (skipped ? " Skipped " + skipped + " unsupported changes." : "") +
+    (steps.length && !recording && !running ? " Only replay if all listed changes are safe." : "");
+  setBusy(busy);
+};
+element("watch").addEventListener("click", action(async () => {
+  const op = watchState.recording ? "watchStop" : watchState.running ? "watchCancel" :
+    watchState.steps.length ? "watchReplay" : "watch";
+  window.recordingChanged(await call(op));
+}));
+element("discard").addEventListener("click", action(async () => {
+  window.recordingChanged(await call("watchDiscard"));
+}));
+window.recordingChanged(watchState);
 
 setBusy(true);
 refresh().catch((error) => alert(error.message)).finally(() => setBusy(false));

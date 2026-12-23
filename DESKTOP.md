@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.7.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.8.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.7.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.8.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -49,3 +49,11 @@ This version upgrades the SQLite workspace to schema 3. Use a separate workspace
 ## Show the result in Dolphin
 
 In the run form, check **Show the verified copy in my file manager for this run**. Shadow verifies the new file before it asks the desktop file manager to select it. This shares the destination URI with the file manager only for that run. The checkbox clears on submission. If the request is unconfirmed, check the folder directly. A verified copy is already on disk.
+
+## Record a demonstration
+
+Install the AT-SPI introspection package `gir1.2-atspi-2.0` for a source build. Open the windows you need and press **Start recording** in Shadow. Toggle visible, named checkboxes or toggle buttons in your apps. Press **Stop recording** to review the two-line summary and the complete list. **Approve and replay** checks the original controls, applies only necessary changes and verifies each one. **Stop replay** prevents later steps. It cannot undo changes already made.
+
+The desktop recorder keeps one session in memory until you discard it or close Shadow. Keep the same windows and controls available. If a control already matches, the action is skipped. To see a change during a test, manually reverse the demonstrated settings after stopping. Recording stops after 120 seconds or 32 captured steps.
+
+Only supported accessibility events are observed. Ordinary buttons, typing, gestures and web document contents are outside this recorder. App-generated changes may appear too. There is no way to count every missing interaction. Review the entire timeline before permitting any change and discard incomplete or sensitive demonstrations.

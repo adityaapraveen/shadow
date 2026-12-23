@@ -59,3 +59,18 @@ input[type=text]::placeholder { color: #959fb5; }
 
 @media(max-width:860px) { .work-area {grid-template-columns:1fr} }
 @media(max-width:550px) { .card-footer {padding-inline:12px} .page-header {padding-top:30px} .card-footer button { flex:auto; } }
+#recorder .pitch h1 { font-size:clamp(44px,5.4vw,72px) }
+#recorder .hero { min-height:410px;padding:45px 0 }
+#recorder .privacy { margin-top:17px }
+#recorder .recording { background:#ffe1df;color:#80191e }
+#discard { margin:6px 0 6px 8px }
+#timeline { text-align:left }
+#watch-steps { padding:0 0 0 24px;max-height:235px;overflow:auto }
+#watch-steps li { padding:10px;overflow-wrap:anywhere;border-bottom:1px solid var(--line) }
+#watch-steps strong { font-weight:520 }
+#watch-status { font-size:14px;padding:20px 0 }
+#sample { margin:10px 0 }
+@media(max-width:700px){#recorder .hero{padding:28px 0;gap:20px}#recorder .pitch h1{font-size:38px}}
+#watch-summary {padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#watch-summary p:first-child {color:var(--ink);font-weight:560}
+#watch-summary p+p {margin-top:5px;font-size:14px}

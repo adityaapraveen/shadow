@@ -9,3 +9,5 @@ The extension has no model service, telemetry, sync or native filesystem adapter
 ## Desktop workspace
 
 The desktop app asks you to select a source file and approve where the app may read and create files. It reads file contents to copy and verify them locally. The copy is a new file in the approved destination. The SQLite workspace retains approved workflow names and folders plus 50 recent run outcomes and timestamps. Per-run basenames and file contents stay out of SQLite. Workspace data is protected by local filesystem permissions.
+
+Desktop demonstrations listen for checked-state changes across the user accessibility session during explicit recording. App and control names may contain personal information. The timeline, summary and replay progress stay in memory. Discard the recording to release its references. Shadow does not subscribe to keyboard, pointer or text events in this mode. An accessibility service may report programmatic changes as well as user input.

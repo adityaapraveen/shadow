@@ -67,3 +67,7 @@ Playwright exercised the in-memory preview and navigation at desktop and phone w
 ## Website
 
 Tested the shared in-memory preview, workflow navigation, disclosure controls, release link and viewport width in Playwright at 1280 × 850 and 390 × 844. The smaller viewport uses reduced motion. Browser visitors cannot invoke the installed desktop backend.
+
+## Desktop 0.8 recording preview
+
+The packaged WebKit app on Kubuntu Wayland recorded and replayed changes from two separate GTK test processes using AT-SPI. Ordered capture, summary, unchanged targets, closed-window refusal, discard and empty recording passed. This is a session-only demonstration of accessible checkbox and toggle state changes. Support for arbitrary buttons, inferred high-level intent, web content and replay after restart is unverified or unimplemented.
