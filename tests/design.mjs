@@ -31,11 +31,20 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('button,a')].filter(x=>x.offsetWidth).every(x=>x.getBoundingClientRect().right<=innerWidth+1)),true);
       if(target==="site"){
         await page.click("#try-run");
-        await page.getByText(/Verified ·/).waitFor({timeout:5000});
+        const switches = page.getByRole("switch");
+        await switches.first().click();
+        await switches.last().click();
+        await page.click("#try-run");
+        await page.getByText("You changed Show grid and Snap to grid.").waitFor({timeout:3000});
+        await page.click("#try-run");
+        await page.getByText("Replayed all 2 changes.").waitFor({timeout:3000});
+        assert.ok(await switches.first().isChecked() && await switches.last().isChecked());
+        await page.click("#reset-demo");
+        assert.ok(!await switches.first().isChecked());
         await page.click("a[href='#workflows']");
         await page.getByText("Play or pause VLC",{exact:true}).click();
         assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
-        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.7\.0_amd64\.deb$/);
+        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.8\.0_amd64\.deb$/);
       }
       if(target==="desktop"){
         await page.click("#watch");

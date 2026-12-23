@@ -1,0 +1,20 @@
+<div class="demo" aria-label="Interactive recorder demo">
+  <div class="demo-top">
+    <span class="demo-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
+    <div><b>Try the recorder</b><small>Only these two switches</small></div>
+    <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  </div>
+  <div id="settings">
+    <label>Show grid<input type="checkbox" role="switch" disabled></label>
+    <label>Snap to grid<input type="checkbox" role="switch" disabled></label>
+  </div>
+  <div id="recap" role="status">
+    <p>Start recording, change the switches, then stop to see what Shadow understood.</p>
+    <p></p>
+  </div>
+  <div class="demo-foot">
+    <small id="demo-status">Browser demo</small>
+    <button id="reset-demo" hidden>Reset</button>
+    <button id="try-run">Start recording</button>
+  </div>
+</div>
