@@ -62,6 +62,24 @@ PRAGMA user_version = 2;
 COMMIT;
 `
 
+const migrationV3 = `
+BEGIN IMMEDIATE;
+CREATE TABLE media_approvals (
+    target TEXT PRIMARY KEY CHECK(target IN ('Playing','Paused'))
+) STRICT;
+CREATE TABLE media_runs (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL CHECK(status IN ('running','interrupted','verified','failed')),
+    reason TEXT NOT NULL DEFAULT ''
+) STRICT;
+CREATE INDEX media_recent ON media_runs(started_at DESC, id DESC);
+PRAGMA user_version = 3;
+COMMIT;
+`
+
 func openStore(ctx context.Context, directory string) (*store, error) {
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		return nil, err
@@ -115,7 +133,13 @@ func openStore(ctx context.Context, directory string) (*store, error) {
 			s.close()
 			return nil, err
 		}
+		fallthrough
 	case "2":
+		if err := s.script(migrationV3); err != nil {
+			s.close()
+			return nil, err
+		}
+	case "3":
 	default:
 		s.close()
 		return nil, errors.New("This Shadow database needs a newer application.")

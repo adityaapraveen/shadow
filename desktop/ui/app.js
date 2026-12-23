@@ -53,14 +53,14 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
+  for (const id of ["nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
     "preview", "edit-review", "workflow-name", "destination", "consent", "pick-destination", "use-source-folder"]) {
     element(id).disabled = value;
   }
   element("save").disabled = value || !element("consent").checked;
   element("stop").hidden = !(value && stopping);
   if (value && stopping) element("stop").disabled = false;
-  for (const button of element("workflow-list").querySelectorAll("button")) button.disabled = value;
+  for (const button of document.querySelectorAll(".workflow-list button")) button.disabled = value;
 }
 
 function action(fn) {
@@ -82,8 +82,8 @@ function action(fn) {
 
 function show(view, heading, description) {
   activeView = view;
-  for (const id of ["workflows", "activity", "editor"]) element(id).hidden = id !== view;
-  for (const id of ["workflows", "activity"]) {
+  for (const id of ["workflows", "media", "activity", "editor"]) element(id).hidden = id !== view;
+  for (const id of ["workflows", "media", "activity"]) {
     if (id === view || (id === "workflows" && view === "editor")) {
       element("nav-" + id).setAttribute("aria-current", "page");
     } else {
@@ -185,6 +185,7 @@ function render() {
     run.setAttribute("aria-label", "Run " + item.name);
     run.addEventListener("click", action(() => startEditor(item)));
   }
+  renderMedia();
   const runs = element("run-list");
   runs.replaceChildren();
   element("empty-activity").hidden = !!snapshot.runs.length;
@@ -299,6 +300,86 @@ element("stop").addEventListener("click", async () => {
     alert(error.message);
   }
 });
+
+let baseline;
+let observed;
+
+function resetMedia() {
+  baseline = observed = undefined;
+  element("media-step").textContent = "Teach a playback change";
+  element("media-help").textContent = "Open one VLC window and start a track. Shadow reads playback status only when you ask. Track titles and filenames stay private.";
+  element("media-next").textContent = "Read current state";
+  element("media-reset").hidden = true;
+  element("media-result").textContent = "";
+  renderMedia();
+}
+
+function renderMedia() {
+  const list = element("media-list");
+  list.replaceChildren();
+  element("media-empty").hidden = !!snapshot.media?.length;
+  for (const target of snapshot.media ?? []) {
+    const card = append(list, "article", "", "workflow-card");
+    const name = target === "Playing" ? "Play VLC" : "Pause VLC";
+    append(card, "h2", name);
+    append(card, "p", "Current track in the primary VLC player");
+    if (baseline) continue;
+    const run = append(card, "button", "Run and verify", "primary");
+    run.setAttribute("aria-label", "Run " + name);
+    run.addEventListener("click", action(async () => {
+      const label = element("media-result");
+      label.textContent = "";
+      const result = await call("mediaRun", { target });
+      label.textContent = name + " · " + states[result.status] + ". " + result.reason;
+      await refresh();
+    }));
+    const forget = append(card, "button", "Revoke approval", "inline-action");
+    forget.setAttribute("aria-label", "Revoke approval for " + name);
+    forget.addEventListener("click", action(async () => {
+      await call("mediaForget", { target });
+      element("media-result").textContent = name + " approval removed.";
+      await refresh();
+    }));
+  }
+}
+
+element("nav-media").addEventListener("click", action(() => {
+  show("media", "VLC playback", "Teach Shadow to play or pause a track in the primary VLC player.");
+  resetMedia();
+}));
+element("media-reset").addEventListener("click", action(resetMedia));
+element("media-next").addEventListener("click", action(async () => {
+  const help = element("media-help");
+  const step = element("media-step");
+  const next = element("media-next");
+  if (observed) {
+    await call("mediaSave", observed);
+    resetMedia();
+    await refresh();
+    element("media-result").textContent = "Saved. Reverse the change in VLC, then run the workflow to test it.";
+  } else if (baseline) {
+    const current = await call("mediaObserve");
+    if (current.owner !== baseline.owner) {
+      resetMedia();
+      throw new Error("VLC restarted. Begin again.");
+    }
+    if (current.target === baseline.target) throw new Error("No change yet. Toggle playback in VLC and check again.");
+    observed = current;
+    step.textContent = baseline.target + " → " + current.target;
+    help.textContent = "Allow Shadow to " + (current.target === "Playing" ? "play" : "pause") +
+      " the current track in the primary VLC player whenever you run this workflow, including after a restart.";
+    next.textContent = "Approve and save";
+  } else {
+    baseline = await call("mediaObserve");
+    element("media-result").textContent = "";
+    step.textContent = "VLC is " + baseline.target.toLowerCase();
+    help.textContent = (baseline.target === "Playing" ? "Pause" : "Resume") +
+      " the track in VLC. Then return here to compare playback states.";
+    next.textContent = "Check for change";
+    element("media-reset").hidden = false;
+    renderMedia();
+  }
+}));
 
 setBusy(true);
 refresh().catch((error) => alert(error.message)).finally(() => setBusy(false));

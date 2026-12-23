@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.4.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.5.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.4.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.5.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -37,3 +37,11 @@ Each folder is scoped to direct children. A copy in a different folder can keep 
 The desktop workspace and Chrome extension each have their own workflows and history. The app stores desktop data in `$XDG_DATA_HOME/shadow`, or `~/.local/share/shadow` by default. Pass `--data-dir` for a separate workspace.
 
 Version 0.3.0 upgrades the desktop SQLite schema in place. Existing approvals and run history carry forward. Keep a backup of the pre-upgrade workspace if you need to reopen it with 0.2.0.
+
+## Teach VLC playback
+
+Shadow 0.5 uses the system VLC package (`/usr/bin/vlc`) and the user D-Bus session. Start a track in one VLC window. In Shadow, select **VLC playback** → **Read current state**. Pause the track yourself, then select **Check for change**. Review the transition and choose **Approve and save**.
+
+Resume the track and select **Run and verify**. Shadow pauses the primary VLC player and reads its playback status. Repeat the run to see a verified result without sending another command. Reverse the teaching steps to teach Play. Each approval applies to whatever track the primary player has loaded, including after restart. **Revoke approval** removes that action and keeps its activity history.
+
+This version upgrades the SQLite workspace to schema 3. Use a separate workspace with `--data-dir` for previews if you need to use an older version later.

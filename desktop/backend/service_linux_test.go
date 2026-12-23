@@ -223,6 +223,8 @@ func TestMigratesV1WorkspaceWithoutReapproval(t *testing.T) {
 	// Restore the original table shape and schema marker around a same-folder approval.
 	err = s.script(`
 BEGIN IMMEDIATE;
+DROP TABLE media_runs;
+DROP TABLE media_approvals;
 ALTER TABLE workflows DROP COLUMN destination_folder;
 ALTER TABLE workflows DROP COLUMN destination_identity;
 INSERT INTO runs(id,workflow_id,started_at,finished_at,status)
@@ -272,5 +274,39 @@ func TestSampleInRelativeWorkspace(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(sample["folder"], sample["source"]))
 	if err != nil || string(data) != sampleText {
 		t.Fatalf("Unexpected report %q, %v", data, err)
+	}
+}
+
+func TestMediaRecoveryAndScope(t *testing.T) {
+	ctx := context.Background()
+	data := t.TempDir()
+	if err := os.Chmod(data, 0700); err != nil {
+		t.Fatal(err)
+	}
+	s, err := openStore(ctx, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.script(`INSERT INTO media_runs(id,name,started_at,status) VALUES('unfinished','Pause VLC','2026-12-01T00:00:00Z','running');
+ INSERT INTO media_approvals(target) VALUES('Paused');`)
+	s.close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := Handle(ctx, data, Request{Op: "list"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := v.(Snapshot)
+	if len(snapshot.Runs) != 1 || snapshot.Runs[0].Status != "interrupted" || len(snapshot.Media) != 1 {
+		t.Fatal(snapshot)
+	}
+	if _, err := Handle(ctx, data, Request{Op: "mediaForget", Target: "Paused"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{"Paused", "Playing", "Stop", "Quit", ""} {
+		if _, err := Handle(ctx, data, Request{Op: "mediaRun", Target: target}); err == nil {
+			t.Fatalf("allowed %q", target)
+		}
 	}
 }
