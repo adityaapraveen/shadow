@@ -48,7 +48,7 @@ func TestCompileAndPrepare(t *testing.T) {
 }
 
 func TestRejectsScopesAndUnsupportedActions(t *testing.T) {
-	for _, origin := range []string{"https://example.com", "http://127.0.0.1.evil.test", "http://localhost@evil.test", "http://localhost?", "http://localhost/x"} {
+	for _, origin := range []string{"https://", "https://a@b.test", "https://example.com?x", "http://127.0.0.1.evil.test", "http://localhost@evil.test", "http://localhost?", "http://localhost/x"} {
 		if err := ValidateScope(Scope{origin, "/"}); err == nil {
 			t.Errorf("accepted %s", origin)
 		}
@@ -197,5 +197,15 @@ func TestDownloadHandoffRequiresExplicitApprovalAndCapability(t *testing.T) {
 	outcome = Outcome{Target: Target{"status", "Report"}, Text: "Ready", RevealDownload: true}
 	if _, err := Compile("Reveal a DOM result", scope, []Event{{"click", Target{"button", "Run"}}}, outcome); err == nil {
 		t.Fatal("handoff without a download was accepted")
+	}
+}
+
+func TestHTTPSBindings(t *testing.T) {
+	scope := Scope{"https://reports.example.test", "/report"}
+	if err := ValidateScope(scope); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Compile("download", scope, nil, Outcome{Target: Target{"link", "Export"}, DownloadPath: "/report.csv"}); err == nil {
+		t.Fatal("download allowed on HTTPS")
 	}
 }

@@ -79,3 +79,7 @@ The public sample captures only changes to the two switches inside its panel. It
 ## Desktop native field and button preview
 
 A synthetic GTK test exposed a named single-line field, a password control and a button focus notification. On Wayland, the recorder grouped edits, omitted demonstrated text, accepted a fresh binding, verified its read-back and invoked the confirmed button. A separate fixture output confirmed the new text. Button focus is a candidate only. This does not establish global mouse capture.
+
+## Chromium 0.4 HTTPS scope
+
+Chrome on Kubuntu Wayland passed all 11 reported results with an intercepted synthetic HTTPS page. The test moved the toolbar, recorded a named textarea and a default button, replayed with fresh input, verified a named output and rejected a query URL. The password control remained empty on replay. Local downloads and Dolphin handoff still passed. Third-party sites were not exercised.

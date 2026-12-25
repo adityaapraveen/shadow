@@ -79,10 +79,10 @@ type Plan struct {
 
 func ValidateScope(s Scope) error {
 	u, err := url.Parse(s.Origin)
-	if err != nil || u.Scheme != "http" || u.User != nil ||
-		(u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") ||
+	if err != nil || u.Hostname() == "" || u.User != nil ||
+		!(u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) ||
 		u.Scheme+"://"+u.Host != s.Origin {
-		return errors.New("Only local HTTP pages on localhost or 127.0.0.1 are supported.")
+		return errors.New("Use a trusted HTTPS page without a query or fragment, or local HTTP.")
 	}
 	if !strings.HasPrefix(s.Path, "/") || len(s.Path) > 512 || strings.ContainsAny(s.Path, "?#\\") {
 		return errors.New("This page path cannot be used.")
@@ -162,7 +162,7 @@ func (w Workflow) Validate() error {
 		}
 	}
 	if downloadOutcome {
-		if !validDownloadPath(w.Outcome.DownloadPath) || w.Outcome.Text != "" || w.Outcome.Input != "" ||
+		if !strings.HasPrefix(w.Scope.Origin, "http://") || !validDownloadPath(w.Outcome.DownloadPath) || w.Outcome.Text != "" || w.Outcome.Input != "" ||
 			w.Steps[len(w.Steps)-1].Action != Download {
 			return errors.New("Choose a named link to an approved local text, CSV or JSON download.")
 		}

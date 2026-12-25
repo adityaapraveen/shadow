@@ -2,8 +2,8 @@
   if (globalThis.shadowAdapterInstalled) return;
   globalThis.shadowAdapterInstalled = true;
 
-  const buttonSelector = 'button[type="button"]';
-  const fieldSelector = 'input[type="text"][autocomplete="off"]';
+  const buttonSelector = 'button[type="button"],button:not([type]),[role="button"]';
+  const fieldSelector = 'input[type="text"],input[type="search"],input:not([type]),textarea';
   const statusSelector = '[role="status"][aria-label], output[aria-label]';
   const downloadSelector = 'a[href][download]';
   const selectors = { button: buttonSelector, textbox: fieldSelector, status: statusSelector, link: downloadSelector };
@@ -23,11 +23,27 @@
   const visible = (element) => !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
     element.getClientRects().length > 0 &&
     element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  function supported(element, role) {
+    if (role === "button") {
+      if (element.closest("a[href], [contenteditable], [aria-disabled=true]")) return false;
+      return element instanceof HTMLButtonElement
+        ? element.type === "button" || (element.type === "submit" && !element.form)
+        : !element.closest("form") && !element.matches("input,select,textarea");
+    }
+    if (role !== "textbox") return true;
+    const autocomplete = element.autocomplete || "";
+    return ["", "off"].includes(autocomplete) && !element.readOnly &&
+      !element.closest("[contenteditable], [aria-disabled=true]") &&
+      !/pass(word|code)?|secret|token|otp|card|pin\b|credential|verification.code|cvv|account|api.key/i.test(
+        [element.name, element.id, element.placeholder, roleName(element, role)].join(" "));
+  }
   const targetOf = (element, role) => {
+    if (!supported(element, role)) return null;
     const name = roleName(element, role);
     return name && bounded(name, 160) ? { role, name } : null;
   };
-  const matchesScope = (scope) => scope?.origin === location.origin && scope.path === location.pathname;
+  const matchesScope = (scope) => scope?.origin === location.origin && scope.path === location.pathname &&
+    (location.protocol !== "https:" || (!location.search && !location.hash));
   const idle = () => ({ mode: "idle", events: [], outcome: null });
   let recording = idle();
   let overlay;
@@ -35,7 +51,7 @@
   let limit;
 
   function downloadPath(anchor) {
-    if (!URL.canParse(anchor.href)) return "";
+    if (location.protocol !== "http:" || !URL.canParse(anchor.href)) return "";
     const url = new URL(anchor.href);
     const filename = url.pathname.split("/").at(-1);
     if (url.origin !== location.origin || url.username || url.password || url.search || url.hash ||
@@ -65,7 +81,7 @@
     if (!["recording", "paused", "picking"].includes(recording.mode)) return;
     overlay = document.createElement("div");
     Object.assign(overlay.style, {
-      position: "fixed", top: "14px", right: "14px", zIndex: "2147483647",
+      position: "fixed", top: recording.bottom ? "auto" : "14px", bottom: recording.bottom ? "14px" : "auto", right: "14px", zIndex: "2147483647",
     });
     const root = overlay.attachShadow({ mode: "closed" });
     const sheet = new CSSStyleSheet();
@@ -100,6 +116,10 @@
     } else {
       control("Cancel picking", () => setMode("recording"));
     }
+    control("Move toolbar", () => {
+      recording.bottom = !recording.bottom;
+      renderIndicator();
+    });
     control("Discard", reset);
     root.append(bar);
     document.documentElement.append(overlay);
@@ -177,6 +197,7 @@
     const [element] = elements;
     if (!element) return "absent";
     if (action === "ui.assert") return normalize(element.innerText) === value ? "match" : "mismatch";
+    if (!supported(element, target.role)) return "disabled";
     if (action === "browser.download") {
       if (downloadPath(element) !== value) return "download_target_changed";
       return fetchDownload(value, deadline);
@@ -187,9 +208,10 @@
     } else {
       if (typeof value !== "string" || !bounded(value, 512) ||
           (element.maxLength !== -1 && value.length > element.maxLength)) return "input_rejected";
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, value);
+      Object.getOwnPropertyDescriptor(element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(element, value);
       element.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
+      if (element.value !== value) return "input_rejected";
     }
     return "ok";
   }

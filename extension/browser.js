@@ -3,9 +3,12 @@ export const capabilities = ["ui.click", "ui.fill", "ui.assert"];
 export async function activePage() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.url || tab.id === undefined) {
-    throw new Error("Open a trusted local web page and launch Shadow from the toolbar.");
+    throw new Error("Open a trusted HTTPS or local page and launch Shadow from the toolbar.");
   }
   const url = new URL(tab.url);
+  if (url.username || url.password || (url.protocol === "https:" && (url.search || url.hash))) {
+    throw new Error("Choose a page without credentials, a query or a fragment.");
+  }
   return { tabId: tab.id, scope: { origin: url.origin, path: url.pathname } };
 }
 
