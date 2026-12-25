@@ -25,11 +25,13 @@ DIR = Path(__file__).resolve().parent
 # Tests also load the installed shell by absolute path.
 sys.path.insert(0, str(DIR))
 from recorder import Recorder, Unavailable
+from intent import infer
 
 
 class Shadow(Gtk.Application):
     def __init__(self, backend, data_dir=None, application_id="org.shadow.Desktop"):
         super().__init__(application_id=application_id)
+        self.inference = None
         self.recorder = Recorder(self.update_recording)
         self.backend = backend
         self.data_dir = data_dir
@@ -38,7 +40,7 @@ class Shadow(Gtk.Application):
         self.dialog = None
         self.process = None
         self.process_op = None
-        self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
     def do_activate(self):
         if self.window:
@@ -117,6 +119,14 @@ class Shadow(Gtk.Application):
         except (TypeError, ValueError, KeyError):
             return
 
+        if operation == "explain":
+            state = self.recorder.snapshot()
+            if state["recording"] or state["running"] or not state["steps"] or self.inference:
+                self.reply(key, {"value": None})
+                return
+            self.inference = self.executor.submit(infer, state["steps"])
+            self.inference.add_done_callback(lambda task: GLib.idle_add(self.finish_inference, key, task))
+            return
         controls = {"watch": self.recorder.start, "watchStop": self.recorder.stop,
                     "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks")),
                     "watchCancel": self.recorder.cancel}
@@ -144,6 +154,11 @@ class Shadow(Gtk.Application):
             self.start_backend(key, message)
         else:
             self.reply(key, {"error": "Unknown desktop operation."})
+
+    def finish_inference(self, key, task):
+        self.inference = None
+        self.reply(key, {"value": None if task.exception() else task.result()})
+        return GLib.SOURCE_REMOVE
 
     def choose_path(self, key, folder, directory=False):
         if self.dialog or self.process:

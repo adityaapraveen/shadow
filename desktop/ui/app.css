@@ -75,3 +75,8 @@ input[type=text]::placeholder { color: #959fb5; }
 #watch-summary p:first-child {color:var(--ink);font-weight:560}
 #watch-summary p+p {margin-top:5px;font-size:14px}
 #watch-steps label, #watch-steps input[type=text] {display:block;margin-top:8px;font-size:14px}
+
+.ai-option {display:flex;gap:8px;align-items:center;font-size:14px;margin:15px 0 3px;cursor:pointer}
+.ai-option input {margin:0;accent-color:var(--accent)}
+.ai-option + small {max-width:370px;font-size:12px}
+@media(max-width:700px){.ai-option {justify-content:center}.ai-option + small {margin:auto}}

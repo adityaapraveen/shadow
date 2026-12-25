@@ -84,6 +84,8 @@ with tempfile.TemporaryDirectory() as tmp:
         ("review edits", "q('#watch-steps').textContent.includes('Title')", "watch", None),
         ("fill", "q('[data-fill]') && !document.body.textContent.includes('example-title') && !document.body.textContent.includes('synthetic-password')", None, None),
         ("verify edit", "q('#watch-status').textContent.includes('Changed 1')", None, None)]
+    if os.getenv("SHADOW_TEST_AI"):
+        steps[4] = ("summary", "q('#watch-summary').textContent.includes('Likely goal') && !document.body.textContent.includes('unrecorded test text')", None, lambda:(change(0),change(1)))
     index = 0
     pending = False
     deadline = time.monotonic()+48
@@ -119,6 +121,8 @@ with tempfile.TemporaryDirectory() as tmp:
             if steps[index][0]=="reset" and not matches(False):
                 return True
             action=f"q('#{button}').click();" if button else ""
+            if steps[index][0] == "start" and os.getenv("SHADOW_TEST_AI"):
+                action = "q('#local-ai').click();" + action
             if steps[index][0] == "fill":
                 action = "q('[data-fill]').value='replacement';if(q('[data-click]'))q('[data-click]').click();q('#watch').click();"
             script="(()=>{const q=s=>document.querySelector(s);if(!q('#watch')||q('#watch').disabled||!("+check+"))return false;"+action+"return true})()"
