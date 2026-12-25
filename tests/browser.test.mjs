@@ -227,14 +227,15 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
     t.diagnostic((await root.send("Browser.getVersion")).product + (headed ? " headed" : " headless"));
   };
   async function teach(task, query = "") {
-    await page.goto(lab.origin + "/" + query);
+    await page.goto((task.origin ?? lab.origin) + "/" + query);
     const panel = await openPanel(root, page, extension);
     if (task.input) await panel.click("#capture");
     await panel.click("#start").catch((error) => {
       if (!/Session|Target|closed/.test(error.message)) throw error;
     });
-    await panel.close();
+    // Start closes its own popup only after the content adapter acknowledges recording.
     await indicatorControl(context, page, "Pause");
+    if (task.origin) await indicatorControl(context, page, "Move toolbar");
     await indicatorControl(context, page, "Resume");
     if (task.record) await task.record(page);
     await indicatorControl(context, page, "Pick outcome");
@@ -257,7 +258,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
     return storage.workflows.find(({ workflow }) => workflow.name === task.name).id;
   }
   async function startRun(task, id, query = "", reload = true) {
-    if (reload) await page.goto(lab.origin + "/" + query);
+    if (reload) await page.goto((task.origin ?? lab.origin) + "/" + query);
     const panel = await openPanel(root, page, extension);
     await panel.set("#workflow", id);
     if (task.input) await panel.set("#input1", task.input);
@@ -329,7 +330,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
       assert.match(await wrong.text("#message"), /timed out/);
       await wrong.close();
     });
-    await t.test("replay refuses a different pathname and recording refuses non-loopback documents", async () => {
+    await t.test("replay refuses a different pathname and recording refuses data documents", async () => {
       await page.goto(lab.origin + "/lab.js");
       const otherPath = await openPanel(root, page, extension);
       await otherPath.set("#workflow", ids[0]);
@@ -339,9 +340,34 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
 
       await page.goto("data:text/html,<h1>Out of scope</h1>");
       const nonLocal = await openPanel(root, page, extension);
-      await until(async () => (await nonLocal.text("#scope"))?.includes("Open a supported local HTTP page"), "non-local page rejection");
+      await until(async () => (await nonLocal.text("#scope"))?.includes("Open a trusted HTTPS or local HTTP page"), "non-local page rejection");
       assert.equal(await page.locator("html > div").count(), 0);
       await nonLocal.close();
+    });
+    await t.test("HTTPS app records a textarea and a named button, excluding password fields", async () => {
+      const origin = "https://notes.example.test";
+      await page.route(origin + "/**", route => route.fulfill({
+        contentType: "text/html",
+        body: `<textarea aria-label="Draft title"></textarea>
+          <input type="password" aria-label="Password">
+          <button onclick="document.querySelector('output').textContent=document.querySelector('textarea').value">Preview draft</button>
+          <output aria-label="Draft preview">Waiting</output>`,
+      }));
+      const task = {...tasks[1], origin, name:"HTTPS draft", async record(tab) {
+        await tab.locator('input[type=password]').fill("Teaching-only secret");
+        await tasks[1].record(tab);
+      }};
+      const id = await teach(task);
+      const panel = await startRun(task, id);
+      await status(panel,"Verified");
+      assert.equal(await page.locator("textarea").inputValue(),task.input);
+      assert.equal(await page.locator("input").inputValue(),"");
+      assert.doesNotMatch(JSON.stringify(await panel.storage()),/Teaching-only secret|Follow-up note/);
+      await panel.close();
+      await page.goto(origin + "/?private=1");
+      const rejected = await openPanel(root,page,extension);
+      await until(async () => (await rejected.text("#scope"))?.includes("Open a trusted"), "HTTPS query refusal");
+      await rejected.close();
     });
     await t.test("emergency stop and popup interruption are recorded", async () => {
       const task = tasks[2];

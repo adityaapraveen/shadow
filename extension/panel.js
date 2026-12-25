@@ -380,7 +380,7 @@ async function initialize() {
     showDemonstration(await send("inspect"));
   } catch (error) {
     page = undefined;
-    field("scope").textContent = "Open a supported local HTTP page";
+    field("scope").textContent = "Open a trusted HTTPS or local HTTP page";
     alert(error.message);
     setRunning(false);
   }

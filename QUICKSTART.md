@@ -31,3 +31,9 @@ Only same-origin local HTTP links with an explicit download attribute and a supp
 
 
 For a Chrome-to-desktop workflow, select **Show the completed download in the file manager** before compiling. After verifying the transfer, Chrome sends the exact downloaded item to your system file manager. On Kubuntu this is typically Dolphin. Review the transfer status and handoff request separately in run history.
+
+## Record a trusted HTTPS app
+
+Use the toolbar on a trusted HTTPS page with no query string or fragment. Shadow uses temporary active-tab access. It can record named buttons and non-form ARIA buttons. Enable text edit metadata to capture labels for text inputs, search boxes and textareas. Use **Move toolbar** when a control is obscured. Choose a named status or output as the expected result.
+
+Replay requires the same origin and path. Supply fresh field values. Avoid sensitive fields and irreversible actions. Pages can act on a click even when a button is not a submit button. Downloads remain limited to the local lab and other supported loopback pages. Navigation, embedded frames, arbitrary canvas clicks and cross-tab replay are outside the browser adapter.

@@ -20,7 +20,7 @@ This preview reads checked-state events on Kubuntu using AT-SPI. Ordinary clicks
 | Copy a file | Choose an example file and approve the source and destination folders. | A new file was created without overwriting an existing one. Its SHA-256 matches the source bytes read. |
 | Show a copy in Dolphin | Opt in on the run form. | The desktop file manager acknowledged the request after the copy passed verification. |
 | Play or pause VLC | Change playback between two readings and approve the resulting state. | The primary system VLC player reports the requested state. Repeating the run skips an unnecessary command. |
-| Replay a browser task | Record named controls and choose an outcome on a local test page. | The expected page result appears, or Chrome completes the approved download. |
+| Replay a browser task | Record named controls and choose an outcome on a trusted HTTPS or local test page. | The expected page result appears, or Chrome completes the approved download. |
 
 ## Try the desktop app
 
@@ -49,7 +49,7 @@ Enable Developer mode at `chrome://extensions`, choose **Load unpacked**, and se
 
 ## Scope and privacy
 
-- Browser replay is limited to a single local HTTP document. Keep the extension popup open during replay. Approved control labels and literal outcomes are stored locally. Typed demonstration values and run inputs are excluded from history.
+- Browser replay is limited to a single trusted HTTPS document without a query or fragment, or a loopback HTTP document. Keep the extension popup open during replay. Approved control labels and literal outcomes are stored locally. Typed demonstration values and run inputs are excluded from history.
 - Desktop copies support regular files up to 256 MiB directly inside approved directories. File manager requests share the destination URI with that application. Acknowledgement does not prove visible selection.
 - VLC teaching compares playback states. Shadow does not record arbitrary desktop clicks. General website automation, Windows and macOS support remain on the [roadmap](ROADMAP.md).
 
