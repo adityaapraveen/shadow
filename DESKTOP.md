@@ -69,3 +69,11 @@ A focused push button is a candidate. Keyboard navigation and app activation can
 Start Ollama locally and install the model with `ollama pull qwen2.5:1.5b` (about 1 GB). Enable **Infer the task on this device** before starting a recording. On stop, the desktop sends the ordered app names, control labels and action kinds to the local model. You can turn this option off before the next recording. The option starts off when the app launches.
 
 The first line estimates the goal. The second line describes replay or review requirements. Check the exact controls below it. The estimate can be wrong, especially when apps generate their own changes. If Ollama is missing, slow or returns an unusable answer, the observed summary remains available. The browser extension does not use this model.
+
+## One demonstration across native apps and a web page
+
+Enter the exact trusted HTTPS page under **Include a trusted web page**, then select **Start recording**. A temporary WebKit window opens. Alternate between that window and your native apps. Return to Shadow to stop. Check the order, confirm any native buttons, supply fresh values and approve once. Keep all original windows open. Discard closes the web window and clears the recording.
+
+Use a page without credentials, redirects, query strings or fragments. HTTP is limited to 127.0.0.1 for local testing. The window has a separate ephemeral session without your browser logins. Choose a non-sensitive task. The page can receive and transmit your interactions normally. Site host and control labels may be sent to local Ollama if enabled. Never use controls with sensitive labels or values.
+
+The page supports named text/search inputs, checkboxes and explicit button-type buttons in the top document. It skips synthetic events, passwords, submissions and frames. Native buttons remain focus candidates. Timing follows arrival at the host, so review closely spaced actions. The session has a shared 32-action, two-minute limit. Button dispatch cannot prove a business outcome. Check the target before repeating anything.

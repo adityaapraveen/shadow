@@ -1,7 +1,11 @@
 """Session-only desktop demonstrations. Observe control metadata, never key events or text payloads."""
+import json
 import os
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from websession import WebSession, WebStep, approved_url
 
 import gi
 gi.require_version("Atspi", "2.0")
@@ -81,6 +85,7 @@ class Step:
 
 class Recorder:
     def __init__(self, update):
+        self.web = None
         self.update = update
         self.listener = None
         self.timer = None
@@ -95,9 +100,14 @@ class Recorder:
         return dict(recording=bool(self.listener), running=self.running, skipped=self.skipped,
                     steps=[step.public() for step in self.steps], result=self.result)
 
-    def start(self):
+    def start(self, url=""):
         if self.listener or self.running or self.steps:
             raise Unavailable()
+        if url and not approved_url(url):
+            raise Unavailable()
+        if self.web:
+            self.web.close()
+            self.web = None
         Atspi.init()
         Atspi.set_timeout(450, 1000)
         listener = Atspi.EventListener.new(self.changed)
@@ -115,6 +125,26 @@ class Recorder:
         self.result = ""
         self.skipped = 0
         self.timer = GLib.timeout_add_seconds(120, self.expire)
+
+        if url:
+            if not urlsplit(url).path:
+                url += "/"
+            try:
+                self.web = WebSession(url, self.web_changed)
+            except GLib.Error:
+                self.stop()
+                raise
+
+    def web_changed(self, step):
+        if not self.listener:
+            return
+        if (self.steps and isinstance(self.steps[-1], WebStep)
+                and step.kind == "fill" and self.steps[-1] == step):
+            return
+        self.steps.append(step)
+        if len(self.steps) >= LIMIT:
+            self.stop("Reached the 32-step limit.")
+        self.update(self.snapshot())
 
     def changed(self, event, *_):
         if not self.listener:
@@ -159,6 +189,8 @@ class Recorder:
         if self.timer:
             GLib.source_remove(self.timer)
             self.timer = None
+        if listener and self.web:
+            self.web.stop()
         if listener:
             for key in EVENTS:
                 listener.deregister(key)
@@ -166,7 +198,11 @@ class Recorder:
                                  "No supported controls changed. Nothing will replay.")
 
     def clear(self):
+        self.cancel()
         self.stop()
+        if self.web:
+            self.web.close()
+            self.web = None
         self.running = False
         self.inputs.clear()
         self.steps.clear()
@@ -193,9 +229,41 @@ class Recorder:
         self.journal.clear()
         self.running = True
         self.result = "Checking the original controls…"
-        self.timer = GLib.idle_add(self.advance)
+        web_ids = [s.node for s in self.steps if isinstance(s, WebStep)]
+        if web_ids:
+            self.request_web("preflight(" + json.dumps(web_ids) + ")")
+        else:
+            self.timer = GLib.idle_add(self.advance)
+
+    def request_web(self, script, index=None):
+        # Late responses from cancelled runs must never advance a new run.
+        ticket = self.ticket = object()
+
+        def completed(status):
+            if not self.running or ticket is not self.ticket:
+                return
+            self.ticket = None
+            if self.timer:
+                GLib.source_remove(self.timer)
+                self.timer = None
+            if index is None and status == "true":
+                self.timer = GLib.idle_add(self.advance)
+            elif index is not None and status in ("matched", "changed", "sent"):
+                self.journal[index] = status
+                self.timer = GLib.timeout_add(150, self.advance)
+            else:
+                self.finish("Stopped. Check the original web page before retrying.")
+
+        def expired():
+            self.timer = None
+            completed("failed")
+            return False
+
+        self.timer = GLib.timeout_add_seconds(5, expired)
+        self.web.evaluate(script, completed)
 
     def finish(self, message):
+        self.ticket = None
         self.inputs.clear()
         self.running = False
         self.result = message
@@ -218,7 +286,7 @@ class Recorder:
         try:
             if not self.journal:
                 for n, step in enumerate(self.steps):
-                    if self.selected(n):
+                    if self.selected(n) and not isinstance(step, WebStep):
                         step.read()
             i = len(self.journal)
             if i == len(self.steps):
@@ -237,6 +305,13 @@ class Recorder:
             if not self.selected(i):
                 self.journal.append("skipped")
                 self.timer = GLib.idle_add(self.advance)
+                return False
+            if isinstance(step, WebStep):
+                self.journal.append("pending")
+                self.result = f"Replaying web step {i+1} of {len(self.steps)}…"
+                self.update(self.snapshot())
+                value = json.dumps(self.inputs.get(str(i)))
+                self.request_web(f"applyStep({step.node},{value})", i)
                 return False
             current = step.read()
             if step.kind == "candidate":

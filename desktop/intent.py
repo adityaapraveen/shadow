@@ -16,7 +16,7 @@ def payload(steps):
     observations = []
     for step in steps:
         kind = step["kind"]
-        action = {"fill": "edit", "candidate": "focus only", "toggle":
+        action = {"press": "click", "fill": "edit", "candidate": "focus only", "toggle":
                   "enable" if step.get("checked") else "disable"}[kind]
         observations.append([step["app"][:60], action, step["label"][:100]])
     return {"model": MODEL, "stream": False, "format": SCHEMA,
