@@ -83,3 +83,7 @@ A synthetic GTK test exposed a named single-line field, a password control and a
 ## Chromium 0.4 HTTPS scope
 
 Chrome on Kubuntu Wayland passed all 11 reported results with an intercepted synthetic HTTPS page. The test moved the toolbar, recorded a named textarea and a default button, replayed with fresh input, verified a named output and rejected a query URL. The password control remained empty on replay. Local downloads and Dolphin handoff still passed. Third-party sites were not exercised.
+
+## Local desktop AI
+
+The Qwen 2.5 1.5B model ran locally via Ollama on synthetic drawing controls. The packaged GTK/WebKit test displayed an inferred goal for a demonstration across two GTK processes and replayed the reviewed steps. Unit tests covered metadata filtering, offline fallback and malformed output. The tests establish integration, not a general measure of reasoning accuracy.

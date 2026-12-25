@@ -23,3 +23,5 @@ Run `sh tests/copy-handoff.sh` after building the desktop app. Pass the extracte
 Build with `sh build-desktop.sh` then run `SHADOW_BROWSER=/usr/bin/google-chrome node tests/design.mjs desktop`. Playwright uses a test bridge for layout and navigation checks at 1280 and 390 pixels, saves PNGs in dist/design and runs the preview under normal and reduced motion. The separate WebKit acceptance tests exercise real backend operations.
 
 Run `GDK_BACKEND=wayland /usr/bin/python3 tests/watch_wayland.py dist/desktop/shadow.py` on a desktop with AT-SPI. Two temporary GTK processes expose synthetic controls. The test filters events to those processes, drives the real WebKit controls, and verifies ordered capture, two-line summary, state read-back, repeat replay, closed-window refusal and empty recording.
+
+Run `/usr/bin/python3 tests/intent_test.py` for input projection, offline behavior and malformed output checks. With Ollama and qwen2.5:1.5b available, add `--live` to run a synthetic task. Set `SHADOW_TEST_AI=1` for tests/watch_wayland.py to require the packaged review UI to display a goal before replay.

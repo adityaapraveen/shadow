@@ -63,3 +63,9 @@ Only supported accessibility events are observed. Ordinary buttons, typing, gest
 The recorder also detects edits to accessible, named, single-line native fields. It groups consecutive edits without reading the event text. Supply fresh replacement text for each field in review. Replay replaces the entire field, then checks the value. Password roles and recognizable credential labels are excluded. Avoid demonstrating sensitive workflows.
 
 A focused push button is a candidate. Keyboard navigation and app activation can also cause focus. Check **Press on replay** separately for each intended button. Shadow reports dispatch separately because it cannot verify arbitrary app outcomes. A button that never takes focus may be missed.
+
+## Optional local task interpretation
+
+Start Ollama locally and install the model with `ollama pull qwen2.5:1.5b` (about 1 GB). Enable **Infer the task on this device** before starting a recording. On stop, the desktop sends the ordered app names, control labels and action kinds to the local model. You can turn this option off before the next recording. The option starts off when the app launches.
+
+The first line estimates the goal. The second line describes replay or review requirements. Check the exact controls below it. The estimate can be wrong, especially when apps generate their own changes. If Ollama is missing, slow or returns an unusable answer, the observed summary remains available. The browser extension does not use this model.

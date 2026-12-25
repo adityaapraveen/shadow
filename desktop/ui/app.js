@@ -410,7 +410,28 @@ function summarize(steps, skipped) {
   return [what, how];
 }
 
+let explanationId = 0;
+let taskGoal = "";
+async function explainRecording() {
+  const id = ++explanationId;
+  const title = element("watch-heading");
+  title.textContent = "Interpreting locally…";
+  const goal = await call("explain").catch(() => null);
+  if (id !== explanationId || watchState.running || watchState.recording) return;
+  if (goal) {
+    taskGoal = goal;
+    element("watch-summary").firstElementChild.textContent = "Likely goal · " + goal;
+  }
+  title.textContent = goal ? "Local AI estimate · check the steps" : "No AI estimate · showing observed steps";
+}
+
 window.recordingChanged = (state) => {
+  const stopped = watchState.recording && !state.recording && state.steps.length;
+  if (!state.steps.length || state.recording || state.running) {
+    explanationId++;
+    taskGoal = "";
+  }
+  element("local-ai").disabled = state.recording || state.running || !!state.steps.length;
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
   const watch = element("watch");
@@ -424,7 +445,7 @@ window.recordingChanged = (state) => {
   summary.hidden = recording || !steps.length;
   if (!summary.hidden) {
     const [what, how] = summarize(steps, skipped);
-    summary.firstElementChild.textContent = what;
+    summary.firstElementChild.textContent = taskGoal ? "Likely goal · " + taskGoal : what;
     summary.lastElementChild.textContent = how;
   } else {
     summary.firstElementChild.textContent = summary.lastElementChild.textContent = "";
@@ -466,6 +487,7 @@ window.recordingChanged = (state) => {
     (skipped ? " Skipped " + skipped + " unsupported changes." : "") +
     (steps.length && !recording && !running ? " Only replay if all listed changes are safe." : "");
   setBusy(busy);
+  if (stopped && element("local-ai").checked) void explainRecording();
 };
 element("watch").addEventListener("click", action(async () => {
   const op = watchState.recording ? "watchStop" : watchState.running ? "watchCancel" :
