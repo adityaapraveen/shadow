@@ -30,12 +30,18 @@ footer .brand{margin-right:auto;color:white;font-size:19px}
 }
 #settings{padding:10px 0}
 #settings label{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
-#settings input{appearance:none;cursor:pointer;width:42px;height:24px;border-radius:20px;background:#536380;border:1px solid var(--line);transition:background .22s}
-#settings input:disabled{cursor:default}
-#settings input:checked{background:#5b94f7}
-#settings input:before{content:"";display:block;margin:2px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .32s var(--spring)}
-#settings input:checked:before{transform:translateX(18px)}
+#settings input[type=checkbox]{appearance:none;cursor:pointer;width:42px;height:24px;border-radius:20px;background:#536380;border:1px solid var(--line);transition:background .22s}
+#settings input[type=checkbox]:disabled{cursor:default}
+#settings input[type=checkbox]:checked{background:#5b94f7}
+#settings input[type=checkbox]:before{content:"";display:block;margin:2px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .32s var(--spring)}
+#settings input[type=checkbox]:checked:before{transform:translateX(18px)}
 #recap{min-height:65px;font-size:13px;padding-bottom:14px}
 #recap p{color:#d2dff5}
 #reset-demo{color:var(--muted);font-size:13px;padding:10px}
 #try-run{background:#d8e7ff;color:#0d1830}
+.draft{display:flex;gap:8px;margin:10px 0 6px}
+.draft input,.draft button{background:#101a2a99;border:1px solid #ffffff30;border-radius:8px;padding:10px 12px;font-size:14px}
+.draft input{flex:1;min-width:0}
+.draft input::placeholder{color:#acbdd7}
+.draft button:hover:enabled{background:#425c86}
+#preview-result{font-size:14px;color:var(--accent);overflow-wrap:anywhere}

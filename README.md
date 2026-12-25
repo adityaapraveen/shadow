@@ -1,6 +1,6 @@
 # Shadow
 
-[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.8](https://github.com/adityaapraveen/shadow/releases/tag/v0.8.0-preview.1)
+[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.9](https://github.com/adityaapraveen/shadow/releases/tag/v0.9.0-preview.1)
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
@@ -8,15 +8,17 @@ Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The d
 
 ## Record a demonstration
 
-Press **Start recording**, switch to an open native app, change one or more accessible checkboxes or toggles, then press **Stop recording**. Shadow summarizes what changed in two lines. Check the timeline before choosing **Approve and replay**. Keep the original windows open. Already-matching controls are skipped.
+Press **Start recording**, work in your open native apps and press **Stop recording**. Shadow shows an ordered timeline and a two-line summary. Supply fresh text for detected fields and check **Press on replay** for intended buttons before choosing **Approve and replay**.
 
-This preview reads checked-state events on Kubuntu using AT-SPI. Ordinary clicks, typing, browser content and gestures are outside this recorder. Other software can trigger state changes too. The summary describes observed effects and cannot infer your private intent. See [recording limits](DESKTOP.md).
+For a local AI estimate of the overall task, install Ollama, run `ollama pull qwen2.5:1.5b` and enable **Infer the task on this device** before recording. The model sees control labels and action types. It cannot modify the replay plan.
+
+The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. Use the separate extension for browser workflows. See [recording limits](DESKTOP.md).
 
 ## What works today
 
 | Task | What you teach | What Shadow checks |
 | --- | --- | --- |
-| Demonstration | Change accessible native toggles across open windows. | The original controls report the requested state after each step. |
+| Demonstration | Change toggles, edit named single-line fields and review focused buttons. | Shadow checks text and toggle states. Check button results in the target app. |
 | Copy a file | Choose an example file and approve the source and destination folders. | A new file was created without overwriting an existing one. Its SHA-256 matches the source bytes read. |
 | Show a copy in Dolphin | Opt in on the run form. | The desktop file manager acknowledged the request after the copy passed verification. |
 | Play or pause VLC | Change playback between two readings and approve the resulting state. | The primary system VLC player reports the requested state. Repeating the run skips an unnecessary command. |

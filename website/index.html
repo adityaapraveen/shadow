@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Record native toggle changes on Kubuntu and review a two-line summary before replay. Try a workflow in your browser before downloading the desktop preview.">
+  <meta name="description" content="Record native controls and field edits on Kubuntu and review a two-line summary before replay. Try a workflow in your browser before downloading the desktop preview.">
   <title>Shadow Desktop — Local automation for Kubuntu</title>
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="site.css">
@@ -22,24 +22,26 @@
   </header>
   <main>
     <!-- hero -->
-    <a class="primary" href="https://github.com/adityaapraveen/shadow/releases/download/v0.8.0-preview.1/shadow_0.8.0_amd64.deb">
+    <a class="primary" href="https://github.com/adityaapraveen/shadow/releases/download/v0.9.0-preview.1/shadow_0.9.0_amd64.deb">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg>
       Download for Kubuntu
     </a>
-    <small class="version">0.8 preview · amd64 .deb · <a href="https://github.com/adityaapraveen/shadow/releases/tag/v0.8.0-preview.1">Checksums</a></small>
+    <small class="version">0.9 preview · amd64 .deb · <a href="https://github.com/adityaapraveen/shadow/releases/tag/v0.9.0-preview.1">Checksums</a></small>
     <!-- end-hero -->
     <section id="how" class="enter">
       <h2>How it works</h2>
       <div class="timeline">
-        <article><span>01</span><h3>Show the task</h3><p>Start recording, then change named checkboxes or toggles in accessible desktop apps.</p></article>
-        <article><span>02</span><h3>See what Shadow learned</h3><p>Stop recording for a two-line summary. Check the ordered actions and discard anything unexpected.</p></article>
-        <article><span>03</span><h3>Run and verify</h3><p>Approve replay in the same open windows. Shadow checks each result and skips controls that already match.</p></article>
+        <article><span>01</span><h3>Show the task</h3><p>Start recording, then adjust settings or edit named fields in accessible desktop apps.</p></article>
+        <article><span>02</span><h3>See what Shadow learned</h3><p>Stop for a two-line summary. Optionally ask local AI to infer your goal from the control labels.</p></article>
+        <article><span>03</span><h3>Run and verify</h3><p>Enter fresh text and confirm buttons. Shadow checks fields and toggles. Verify button results in the app.</p></article>
       </div>
     </section>
     <section id="workflows" class="enter">
       <div><h2>What can I teach?</h2><p>Recordings stay in memory until you discard them or close Shadow. File and VLC workflows are separate tools.</p></div>
       <div>
-        <details open name="task"><summary>Record a demonstration</summary><p>Shadow listens for native checkbox and toggle changes for up to two minutes or 32 steps. Ordinary clicks, web pages and typing are outside this recorder. Other software can trigger changes too, so review the timeline.</p></details>
+        <details open name="task"><summary>Record a demonstration</summary><p>For up to two minutes or 32 steps, Shadow detects toggles, named single-line field edits and button focus. A focused button is a suggestion. Review each one before replay. Keep the same windows open.</p></details>
+        <details name="task"><summary>Understand a task locally</summary><p>Enable local AI in the desktop app with Ollama and Qwen 2.5 1.5B. Shadow sends app names, labels and action types to your local model. Its estimate cannot change the replay plan. This website demo uses no AI.</p></details>
+        <details name="task"><summary>Record a browser task</summary><p>The separate Chrome extension records named buttons and eligible field edits on a trusted HTTPS page without a query or fragment. Select a named status as the result to verify.</p></details>
         <details name="task"><summary>Copy and verify files</summary><p>Choose two folders and supply a filename at run time. Shadow checks the new file against the source bytes and refuses to overwrite an existing file. Regular files up to 256 MiB are supported.</p></details>
         <details name="task"><summary>Show a copy in Dolphin</summary><p>Opt in on the run form. After verifying the copy, Shadow asks your desktop file manager to select it and records whether the request was acknowledged.</p></details>
         <details name="task"><summary>Play or pause VLC</summary><p>Read the current state, change it in the system VLC player and approve the result. Shadow skips the command if the player already matches that state.</p></details>

@@ -87,3 +87,7 @@ Chrome on Kubuntu Wayland passed all 11 reported results with an intercepted syn
 ## Local desktop AI
 
 The Qwen 2.5 1.5B model ran locally via Ollama on synthetic drawing controls. The packaged GTK/WebKit test displayed an inferred goal for a demonstration across two GTK processes and replayed the reviewed steps. Unit tests covered metadata filtering, offline fallback and malformed output. The tests establish integration, not a general measure of reasoning accuracy.
+
+## 0.9 preview distribution
+
+The merged package passed native recording with local inference, file-copy and VLC checks and all 11 Chromium results. Redownloaded assets matched SHA256SUMS. The public sandbox demonstrates ordered title edits, Preview clicks and switches with a fresh replay title. It uses local scripted controls and has no access to desktop apps or AI.
