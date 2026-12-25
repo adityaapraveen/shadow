@@ -41,10 +41,20 @@ try {
         assert.ok(await switches.first().isChecked() && await switches.last().isChecked());
         await page.click("#reset-demo");
         assert.ok(!await switches.first().isChecked());
+        await page.click("#try-run");
+        await page.fill("#draft-title","Teaching only");
+        await page.click("#preview-title");
+        await page.click("#try-run");
+        assert.equal(await page.inputValue("#draft-title"),"");
+        assert.equal(await page.textContent("#preview-result"),"");
+        await page.fill("#draft-title","New sketch");
+        await page.click("#try-run");
+        await page.getByText("Replayed all 2 changes.").waitFor({timeout:3000});
+        assert.equal(await page.textContent("#preview-result"),"New sketch");
         await page.click("a[href='#workflows']");
         await page.getByText("Play or pause VLC",{exact:true}).click();
         assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
-        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.8\.0_amd64\.deb$/);
+        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.9\.0_amd64\.deb$/);
       }
       if(target==="desktop"){
         await page.click("#watch");

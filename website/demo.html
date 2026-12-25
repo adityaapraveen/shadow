@@ -1,15 +1,20 @@
 <div class="demo" aria-label="Interactive recorder demo">
   <div class="demo-top">
     <span class="demo-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
-    <div><b>Try the recorder</b><small>Only these two switches</small></div>
+    <div><b>Try the recorder</b><small>Practice on this panel only</small></div>
     <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
   </div>
   <div id="settings">
+    <div class="draft">
+      <input id="draft-title" aria-label="Drawing title" placeholder="Drawing title" autocomplete="off" maxlength="48" disabled>
+      <button id="preview-title" disabled>Preview</button>
+    </div>
+    <output id="preview-result" hidden></output>
     <label>Show grid<input type="checkbox" role="switch" disabled></label>
     <label>Snap to grid<input type="checkbox" role="switch" disabled></label>
   </div>
   <div id="recap" role="status">
-    <p>Start recording, change the switches, then stop to see what Shadow understood.</p>
+    <p>Record a title edit, preview it or change a setting. Then stop to review.</p>
     <p></p>
   </div>
   <div class="demo-foot">
