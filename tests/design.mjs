@@ -18,7 +18,8 @@ try {
       });
       if(target==="desktop") await page.addInitScript(()=>{
         window.webkit={messageHandlers:{shadow:{postMessage(raw){
-          const {id,op}=JSON.parse(raw);
+          const {id,op,inputs}=JSON.parse(raw);
+          if(op==="watchReplay") window.testBindings=inputs;
           const value=op==="watch"?{recording:true,steps:[]}:
             op==="watchStop"?{recording:false,steps:[{app:"Canvas",label:"Show grid",checked:true},{app:"Editor",label:"Snap to grid",checked:true}]}:
             op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
@@ -62,6 +63,23 @@ try {
         await page.locator("#watch-summary").waitFor();
         assert.equal(await page.locator("#watch-summary p").count(),2);
         await page.screenshot({path:"dist/design/summary-"+width+".png",fullPage:true});
+        await page.evaluate(()=>window.recordingChanged({steps:[
+          {kind:"fill",app:"Canvas",label:"Title"},
+          {kind:"fill",app:"Web · example.org",label:"Drawing",web:true},
+          {kind:"press",app:"Web · example.org",label:"Preview",web:true},
+          {kind:"fill",app:"Editor",label:"Title"}
+        ]}));
+        const sources = page.locator("#watch-steps select");
+        assert.equal(await sources.first().inputValue(),"");
+        await page.locator("[data-fill='0']").fill("Sketch");
+        await sources.first().selectOption("0");
+        assert.ok(await page.locator("[data-fill='1']").isDisabled());
+        await sources.last().selectOption("1");
+        await sources.last().selectOption("");
+        await page.locator("[data-fill='3']").fill("Draft");
+        await page.locator("[data-fill='0']").fill("Revised");
+        await page.click("#watch");
+        assert.deepEqual(await page.evaluate(()=>window.testBindings),{"0":"Revised","1":"Revised","3":"Draft"});
         await page.click("#first-media");await page.locator("#media").waitFor();
         await page.click("#nav-workflows");await page.click("#sample");await page.locator("#editor").waitFor();
         await page.screenshot({path:"dist/design/editor-"+width+".png",fullPage:true});

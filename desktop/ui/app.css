@@ -84,3 +84,5 @@ input[type=text]::placeholder { color: #959fb5; }
 .web-option {display:block;font-size:13px;color:#c0cfe6;margin-bottom:16px}
 #web-page {display:block;box-sizing:border-box;width:min(100%,340px);margin-top:6px;padding:10px 12px;border:1px solid #ffffff30;background:#ffffff08;border-radius:8px;color:inherit}
 #watch-summary {overflow-wrap:anywhere;max-height:150px;overflow:auto}
+#watch-steps select {width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#121c2b;color:var(--ink);font-size:14px}
+#watch-steps input:disabled {opacity:.7}
