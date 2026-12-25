@@ -95,3 +95,7 @@ The merged package passed native recording with local inference, file-copy and V
 ## Unified desktop and web session
 
 Tested on Kubuntu Wayland using two GTK fixture processes and a real WebKit loopback document. Run `/usr/bin/python3 tests/unified_wayland.py dist/desktop/shadow.py --live` after building desktop with local Ollama configured. Omit --live for deterministic adapter checks. No existing-tab attachment, multi-page replay, arbitrary input capture or automatic transfer of values between apps.
+
+## Shared run inputs
+
+The desktop review can reuse an earlier replacement value across native and web fields by explicit selection. Desktop layout fixtures test independent defaults, reusing step one, editing the source and unlinking at desktop and mobile sizes. Resolution happens at approval and uses the existing transient input map.

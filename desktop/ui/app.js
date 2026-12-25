@@ -475,7 +475,23 @@ window.recordingChanged = (state) => {
     } else if (step.kind === "fill") {
       append(row, "strong", "Replace text · " + step.label);
       if (!recording && !running) {
+        const earlier = steps.slice(0,index).map((item,i) => ({item,i})).filter(({item}) => item.kind === "fill");
         const field = append(row, "input");
+        if (earlier.length) {
+          const source = append(row, "select");
+          source.setAttribute("aria-label", "Text source for " + step.app + " · " + step.label);
+          source.autocomplete = "off";
+          append(source, "option", "Enter separate text").value = "";
+          for (const {item,i} of earlier) {
+            append(source, "option", "Reuse #" + (i+1) + " · " + item.app + " · " + item.label).value = i;
+          }
+          source.addEventListener("change", () => {
+            field.value = "";
+            field.disabled = source.value !== "";
+            field.dataset.source = source.value;
+            field.placeholder = field.disabled ? "Using text from step " + (Number(source.value)+1) : "Text for this run";
+          });
+        }
         field.type = "text";
         field.dataset.fill = index;
         field.maxLength = 512;
@@ -505,8 +521,9 @@ element("watch").addEventListener("click", action(async () => {
   if (op === "watchReplay") {
     fields.inputs = {};
     for (const input of document.querySelectorAll("[data-fill]")) {
-      if (!input.value.trim()) throw new Error("Enter text for each field before replay.");
-      fields.inputs[input.dataset.fill] = input.value;
+      const value = input.dataset.source ? fields.inputs[input.dataset.source] : input.value;
+      if (!value?.trim()) throw new Error("Enter text for each field or choose an earlier value.");
+      fields.inputs[input.dataset.fill] = value;
     }
     fields.clicks = [...document.querySelectorAll("[data-click]:checked")].map(box => Number(box.dataset.click));
     if (!fields.clicks.length && watchState.steps.every(step => step.kind === "candidate")) {
