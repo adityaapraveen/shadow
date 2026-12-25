@@ -392,6 +392,11 @@ element("media-next").addEventListener("click", action(async () => {
 function summarize(steps, skipped) {
   const apps = [...new Set(steps.map(step => step.app))];
   const scope = apps.length < 3 ? apps.join(" and ") : apps.length + " apps";
+  if (steps.some(step => step.web)) {
+    const route = steps.filter((step,i) => !i || step.app !== steps[i-1].app).map(step => step.app);
+    return ["You worked with " + steps.slice(0,3).map(step => step.label).join(", ") + (steps.length > 3 ? " and more." : "."),
+      "Replay " + steps.length + " steps in order · " + route.join(" → ") + ". Check button results."];
+  }
   const names = steps.slice(0, 2).map(step => step.label);
   if (steps.some(step => step.kind && step.kind !== "toggle")) {
     const labels = names.join(" and ") + (steps.length > 2 ? " and other controls" : "");
@@ -432,6 +437,7 @@ window.recordingChanged = (state) => {
     taskGoal = "";
   }
   element("local-ai").disabled = state.recording || state.running || !!state.steps.length;
+  element("web-page").disabled = element("local-ai").disabled;
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
   const watch = element("watch");
@@ -455,7 +461,9 @@ window.recordingChanged = (state) => {
   for (const [index, step] of steps.entries()) {
     const row = append(list, "li");
     append(row, "small", step.app);
-    if (step.kind === "candidate") {
+    if (step.kind === "press") {
+      append(row, "strong", "Click · " + step.label);
+    } else if (step.kind === "candidate") {
       append(row, "strong", "Button focused · " + step.label);
       if (!recording && !running) {
         const label = append(row, "label");
@@ -493,6 +501,7 @@ element("watch").addEventListener("click", action(async () => {
   const op = watchState.recording ? "watchStop" : watchState.running ? "watchCancel" :
     watchState.steps.length ? "watchReplay" : "watch";
   const fields = {};
+  if (op === "watch") fields.url = element("web-page").value.trim();
   if (op === "watchReplay") {
     fields.inputs = {};
     for (const input of document.querySelectorAll("[data-fill]")) {

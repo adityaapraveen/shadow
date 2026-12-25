@@ -91,3 +91,7 @@ The Qwen 2.5 1.5B model ran locally via Ollama on synthetic drawing controls. Th
 ## 0.9 preview distribution
 
 The merged package passed native recording with local inference, file-copy and VLC checks and all 11 Chromium results. Redownloaded assets matched SHA256SUMS. The public sandbox demonstrates ordered title edits, Preview clicks and switches with a fresh replay title. It uses local scripted controls and has no access to desktop apps or AI.
+
+## Unified desktop and web session
+
+Tested on Kubuntu Wayland using two GTK fixture processes and a real WebKit loopback document. Run `/usr/bin/python3 tests/unified_wayland.py dist/desktop/shadow.py --live` after building desktop with local Ollama configured. Omit --live for deterministic adapter checks. No existing-tab attachment, multi-page replay, arbitrary input capture or automatic transfer of values between apps.

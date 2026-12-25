@@ -26,6 +26,7 @@ DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR))
 from recorder import Recorder, Unavailable
 from intent import infer
+from websession import approved_url
 
 
 class Shadow(Gtk.Application):
@@ -127,7 +128,11 @@ class Shadow(Gtk.Application):
             self.inference = self.executor.submit(infer, state["steps"])
             self.inference.add_done_callback(lambda task: GLib.idle_add(self.finish_inference, key, task))
             return
-        controls = {"watch": self.recorder.start, "watchStop": self.recorder.stop,
+        url = message.get("url", "")
+        if operation == "watch" and url != "" and not approved_url(url):
+            self.reply(key, {"error": "Use an HTTPS page without credentials, query or fragment, or a local 127.0.0.1 page."})
+            return
+        controls = {"watch": lambda: self.recorder.start(url), "watchStop": self.recorder.stop,
                     "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks")),
                     "watchCancel": self.recorder.cancel}
         if operation in controls:

@@ -1,0 +1,139 @@
+"""Exercise one GTK → WebKit → GTK session using an isolated loopback page."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+sys.path.insert(0, str(Path(sys.argv[1]).resolve().parent))
+from recorder import Recorder
+from websession import approved_url
+from intent import infer
+
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(b"""<input aria-label="Title" autofocus>
+        <button type="button" onclick="document.title=document.querySelector('input').value">Preview</button>
+        <input type="checkbox" aria-label="Grid"><input type="password" aria-label="Password">""")
+
+
+def wait(check, timeout=6):
+    deadline = time.monotonic() + timeout
+    while not check():
+        if time.monotonic() > deadline:
+            raise TimeoutError(rec.snapshot())
+        GLib.MainContext.default().iteration(False)
+        time.sleep(.003)
+
+
+def key(name):
+    view = rec.web.view
+    for kind in (Gdk.EventType.KEY_PRESS, Gdk.EventType.KEY_RELEASE):
+        event = Gdk.Event.new(kind)
+        event.window = view.get_window()
+        event.send_event = True
+        event.time = Gdk.CURRENT_TIME
+        event.keyval = Gdk.keyval_from_name(name)
+        event.hardware_keycode = Gdk.Keymap.get_for_display(view.get_display()).get_entries_for_keyval(event.keyval)[1][0].keycode
+        event.set_device(view.get_display().get_default_seat().get_keyboard())
+        view.event(event)
+
+
+def native(i):
+    players[i].stdin.write("change\n")
+    players[i].stdin.flush()
+
+
+for bad in ("file:///tmp/a", "https://u:p@test/", "https://a/?q", "https://a/#h",
+            "http://example.org", "https://a:99999", "https://a/../b"):
+    assert not approved_url(bad)
+assert approved_url("https://example.org/draw")
+
+with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture) as server:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    players = [subprocess.Popen([sys.executable, str(Path(__file__).with_name("watch_wayland.py")),
+               "fixture", name, label, str(Path(tmp)/name)], stdin=subprocess.PIPE, text=True)
+               for name, label in [("Canvas", "Show grid"), ("Editor", "Snap to grid")]]
+    rec = Recorder(lambda _: None)
+    capture = rec.changed
+    rec.changed = lambda event,*_: capture(event) if event.source.get_process_id() in [p.pid for p in players] else None
+    try:
+        rec.start(f"http://127.0.0.1:{server.server_port}/")
+        wait(lambda: rec.web.committed and not rec.web.view.is_loading())
+        native(0)
+        wait(lambda: len(rec.steps) == 1)
+        rec.web.view.grab_focus()
+        key("a")
+        key("b")
+        wait(lambda: len(rec.steps) == 2)
+        key("Tab")
+        key("Return")
+        wait(lambda: len(rec.steps) == 3)
+        key("Tab")
+        key("space")
+        wait(lambda: len(rec.steps) == 4)
+        key("Tab")
+        key("x")
+        native(1)
+        wait(lambda: len(rec.steps) == 5)
+        rec.stop()
+        steps = rec.snapshot()["steps"]
+        assert [s["label"] for s in steps] == ["Show grid","Title","Preview","Grid","Snap to grid"]
+        assert rec.web.view.get_title() == "ab"
+        assert '"ab"' not in json.dumps(steps)
+        if "--live" in sys.argv:
+            goal = infer(steps)
+            assert goal
+            print("Local goal", goal)
+        native(0)
+        native(1)
+        def both(value):
+            return all((Path(tmp)/name).read_text() == str(value) for name in ("Canvas","Editor"))
+        wait(lambda: both(False))
+        rec.replay({"1":"replacement"})
+        wait(lambda: not rec.running)
+        assert rec.journal == ["changed","changed","sent","matched","changed"], rec.journal
+        assert both(True) and rec.web.view.get_title() == "replacement" and not rec.inputs
+        native(0)
+        native(1)
+        wait(lambda: both(False))
+        rec.replay({"1":"cancelled"})
+        rec.cancel()
+        assert not rec.running and not rec.inputs
+        done = []
+        rec.web.view.evaluate_javascript(
+            """document.querySelector('button').textContent='Changed';
+            typeof window.webkit?.messageHandlers?.observed === 'undefined'""",
+            -1, None, None, None, lambda view, result, *_: done.append(
+                view.evaluate_javascript_finish(result).to_boolean()), None)
+        wait(lambda: done)
+        assert done == [True] and both(False)
+        rec.replay({"1":"unused"})
+        wait(lambda: not rec.running)
+        assert not rec.journal and both(False) and "Stopped" in rec.result
+        rec.web.close()
+        rec.replay({"1":"unused"})
+        wait(lambda: not rec.running)
+        assert not rec.journal and both(False) and "Stopped" in rec.result
+        print("Unified capture, review, replay and stale-page rejection passed")
+    finally:
+        rec.clear()
+        for player in players:
+            player.terminate()
+            player.wait()
+        server.shutdown()

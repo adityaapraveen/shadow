@@ -8,11 +8,11 @@ Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The d
 
 ## Record a demonstration
 
-Press **Start recording**, work in your open native apps and press **Stop recording**. Shadow shows an ordered timeline and a two-line summary. Supply fresh text for detected fields and check **Press on replay** for intended buttons before choosing **Approve and replay**.
+Press **Start recording**, work in your open native apps and optionally in the temporary web window and press **Stop recording**. Shadow shows an ordered timeline and a two-line summary. Supply fresh text for detected fields and check **Press on replay** for intended buttons before choosing **Approve and replay**.
 
 For a local AI estimate of the overall task, install Ollama, run `ollama pull qwen2.5:1.5b` and enable **Infer the task on this device** before recording. The model sees control labels and action types. It cannot modify the replay plan.
 
-The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. Use the separate extension for browser workflows. See [recording limits](DESKTOP.md).
+The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. For one mixed session, enter a trusted HTTPS URL before starting. Use the separate extension for existing Chrome tabs. See [recording limits](DESKTOP.md).
 
 ## What works today
 

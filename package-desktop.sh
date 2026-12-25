@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 sh build-desktop.sh
-version=0.9.0
+version=0.10.0
 arch=$(dpkg --print-architecture)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
@@ -10,7 +10,7 @@ install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/lib/shadow/ui" \
   "$stage/usr/share/applications" "$stage/usr/share/doc/shadow"
 install -m 755 desktop/package/shadow "$stage/usr/bin/shadow"
 install -m 755 dist/desktop/shadow.py dist/desktop/shadow-backend "$stage/usr/lib/shadow/"
-install -m 644 dist/desktop/recorder.py dist/desktop/intent.py "$stage/usr/lib/shadow/"
+install -m 644 dist/desktop/recorder.py dist/desktop/intent.py dist/desktop/websession.py dist/desktop/page.js "$stage/usr/lib/shadow/"
 install -m 644 dist/desktop/ui/* "$stage/usr/lib/shadow/ui/"
 install -m 644 desktop/package/org.shadow.Desktop.desktop "$stage/usr/share/applications/"
 install -m 644 LICENSE "$stage/usr/share/doc/shadow/copyright"

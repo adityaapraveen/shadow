@@ -1,0 +1,72 @@
+// Runs in an isolated WebKit world in the selected top-level document only.
+(() => {
+  const url = location.href;
+  const targets = [];
+  let active = true;
+  let valid = true;
+  const scoped = () => valid && location.href === url && window === top;
+  const post = message => window.webkit.messageHandlers.observed.postMessage(JSON.stringify(message));
+  addEventListener("pagehide", () => { valid = false; });
+  function describe(node) {
+    if (!node?.isConnected || node.ownerDocument !== document ||
+        node.closest('[inert],[hidden],[aria-hidden=true],[aria-disabled=true],[contenteditable]') ||
+        node.matches(':disabled') || !node.getClientRects().length ||
+        getComputedStyle(node).visibility !== 'visible') return;
+    let kind;
+    if (node instanceof HTMLButtonElement && node.type === "button") kind = "press";
+    if (node instanceof HTMLInputElement) {
+      if (node.type === "checkbox" && !node.indeterminate) kind = "toggle";
+      if (["text","search"].includes(node.type) && !node.readOnly &&
+          ["","off"].includes(node.autocomplete)) kind = "fill";
+    }
+    if (!kind) return;
+    const label = (node.getAttribute("aria-label") || (kind === "press" ? node.innerText :
+      Array.from(node.labels || [], x => x.innerText).join(" "))).trim().replace(/\s+/g," ");
+    if (!label || label.length > 100 || (kind === "fill" &&
+        /password|passcode|secret|token|pin\b|otp|credential|verification.code|card|account|private.key|cvv|api.key/i
+          .test([label,node.id,node.name,node.placeholder].join(" ")))) return;
+    return {kind,label};
+  }
+  function observe(event) {
+    if (!active || !scoped() || !event.isTrusted) return;
+    const node = event.target.closest("button,input");
+    const info = describe(node);
+    if (!info || (info.kind === "press" ? "click" : "input") !== event.type) return;
+    const previous = targets.at(-1);
+    if (info.kind === "fill" && previous?.node === node && previous.label === info.label &&
+        previous.kind === "fill") {
+      post({...info,id:targets.length-1});
+      return;
+    }
+    if (targets.length >= 32) return;
+    const id = targets.push({...info,node,checked:info.kind === "toggle" && node.checked}) - 1;
+    post({...info,id,checked:targets[id].checked});
+  }
+  addEventListener("input",observe,true);
+  addEventListener("click",observe,true);
+  globalThis.stopCapture = () => { active = false; return true; };
+  function resolve(id) {
+    if (!scoped() || active) return;
+    const item = targets[id];
+    const now = describe(item?.node);
+    if (now && now.kind === item.kind && now.label === item.label) return item;
+  }
+  globalThis.preflight = ids => ids.every(id => !!resolve(id));
+  globalThis.applyStep = (id,value) => {
+    const item = resolve(id);
+    if (!item) return "failed";
+    const {node,kind,checked} = item;
+    if (kind === "fill") {
+      if (typeof value !== "string" || (node.maxLength >= 0 && value.length > node.maxLength)) return "failed";
+      node.value = value;
+      node.dispatchEvent(new Event("input",{bubbles:true}));
+      node.dispatchEvent(new Event("change",{bubbles:true}));
+    } else {
+      if (kind === "toggle" && node.checked === checked) return "matched";
+      node.click();
+      if (kind === "press") return "sent";
+    }
+    return resolve(id) && (kind === "fill" ? node.value === value : node.checked === checked)
+      ? "changed" : "failed";
+  };
+})();
