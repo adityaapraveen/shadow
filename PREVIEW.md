@@ -2,6 +2,10 @@
 
 The [GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain unsigned Kubuntu amd64 preview builds. Download the assets and SHA256SUMS into the same folder. Run `sha256sum -c SHA256SUMS` to check the downloads.
 
+## Mixed recording
+
+Install the matching unpacked Chrome extension and open the desktop preview using the steps below. Follow [Pair an existing Chrome tab](DESKTOP.md#pair-an-existing-chrome-tab) to teach one sequence across a trusted page and native apps.
+
 ## Browser and Dolphin
 
 1. Unzip `shadow-chromium.zip` and load the resulting **chromium** folder as an unpacked extension at `chrome://extensions`. Chrome requires **Developer mode** for unpacked extensions.
@@ -22,7 +26,7 @@ The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the n
 Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
 
 ```sh
-dpkg-deb -x shadow_0.10.0_amd64.deb ./shadow-preview
+dpkg-deb -x shadow_0.11.0_amd64.deb ./shadow-preview
 ./shadow-preview/usr/bin/shadow
 ```
 
