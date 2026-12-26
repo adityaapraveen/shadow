@@ -83,7 +83,9 @@ with tempfile.TemporaryDirectory() as tmp:
         ("edit", "q('#watch').textContent.includes('Stop recording')", None, lambda:change(0,"edit")),
         ("review edits", "q('#watch-steps').textContent.includes('Title')", "watch", None),
         ("fill", "q('[data-fill]') && !document.body.textContent.includes('example-title') && !document.body.textContent.includes('synthetic-password')", None, None),
-        ("verify edit", "q('#watch-status').textContent.includes('Changed 1')", None, None)]
+        ("verify edit", "q('#watch-status').textContent.includes('Changed 1')", None, None),
+        ("batch", "q('[data-fill]') && !q('#batch').hidden", None, None),
+        ("verify batch", "q('#watch-status').textContent.includes('Completed 2 of 2') && !q('#rows').value", None, None)]
     if os.getenv("SHADOW_TEST_AI"):
         steps[4] = ("summary", "q('#watch-summary').textContent.includes('Likely goal') && !document.body.textContent.includes('unrecorded test text')", None, lambda:(change(0),change(1)))
     index = 0
@@ -98,6 +100,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     assert matches(False)
                 if label=="verify edit":
                     assert (Path(tmp)/"Canvas.preview").read_text()=="replacement"
+                if label=="verify batch":
+                    assert (Path(tmp)/"Canvas.preview").read_text()=="Final"
+                    assert not app.recorder.rows and not app.recorder.inputs
                 if label=="verify":
                     assert matches(True)
                 if effect:
@@ -125,6 +130,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 action = "q('#local-ai').click();" + action
             if steps[index][0] == "fill":
                 action = "q('[data-fill]').value='replacement';if(q('[data-click]'))q('[data-click]').click();q('#watch').click();"
+            if steps[index][0] == "batch":
+                action = r"""q('#repeat').click();q('#rows').value='First\nFinal';
+                q('#rows').dispatchEvent(new Event('input'));q('[data-click]').click();
+                q('#allow-repeat').click();q('#watch').click();"""
             script="(()=>{const q=s=>document.querySelector(s);if(!q('#watch')||q('#watch').disabled||!("+check+"))return false;"+action+"return true})()"
             pending=True
             app.view.evaluate_javascript(script,-1,None,None,None,done,None)

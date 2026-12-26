@@ -29,10 +29,12 @@ window.shadowReply = (id, response) => {
 
 function call(op, fields = {}) {
   const id = ++requestId;
+  const payload = JSON.stringify({id, op, ...fields});
+  if (payload.length > 131072) return Promise.reject(new Error("Use fewer rows. The input exceeds the desktop message limit."));
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
     try {
-      window.webkit.messageHandlers.shadow.postMessage(JSON.stringify({ id, op, ...fields }));
+      window.webkit.messageHandlers.shadow.postMessage(payload);
     } catch {
       pending.delete(id);
       reject(new Error("The local desktop bridge is unavailable."));
@@ -430,6 +432,52 @@ async function explainRecording() {
   title.textContent = goal ? "Local AI estimate · check the steps" : "No AI estimate · showing observed steps";
 }
 
+// Spreadsheet columns correspond to independent inputs. Reused fields take
+// their value from an earlier column in the same row, never from another row.
+function batchRows() {
+  const fields = [...document.querySelectorAll("[data-fill]")];
+  const columns = fields.filter(field => !field.dataset.source);
+  element("columns").textContent = "Paste columns in order · " + columns.map(field => {
+    const step = watchState.steps[field.dataset.fill];
+    return "#" + (Number(field.dataset.fill)+1) + " " + step.app + " / " + step.label;
+  }).join(" → ");
+  const lines = element("rows").value.replace(/\r\n?/g,"\n").replace(/\n$/, "").split("\n");
+  const limit = Math.min(100, Math.floor(1000/watchState.steps.length));
+  if (lines.length < 2 || lines.length > limit) throw new Error("Use 2–" + limit + " rows, separated by new lines.");
+  return lines.map((line,i) => {
+    const cells = line.split("\t");
+    if (cells.length !== columns.length || cells.some(cell=>!cell.trim() || cell.length > 512 || /[\p{C}]/u.test(cell))) {
+      throw new Error("Row " + (i+1) + " needs " + columns.length + " nonempty tab-separated values, up to 512 characters each.");
+    }
+    const row = {};
+    let column = 0;
+    for (const field of fields) {
+      row[field.dataset.fill] = field.dataset.source ? row[field.dataset.source] : cells[column++];
+    }
+    return row;
+  });
+}
+
+function reviewBatch() {
+  const repeat = element("repeat").checked;
+  element("allow-repeat").checked = false;
+  element("batch-input").hidden = !repeat;
+  for (const input of document.querySelectorAll("[data-fill]")) input.hidden = repeat;
+  element("watch").textContent = "Approve and replay";
+  if (!repeat) return;
+  try {
+    const count = batchRows().length;
+    const presses = watchState.steps.filter(s=>s.kind==="press").length + document.querySelectorAll("[data-click]:checked").length;
+    element("row-count").textContent = count + " rows · " + (count * presses) + " button presses. Stops on the first failed check.";
+    element("watch").textContent = "Approve " + count + " rows";
+  } catch (error) {
+    element("row-count").textContent = error.message;
+  }
+}
+element("repeat").addEventListener("change",reviewBatch);
+element("rows").addEventListener("input",reviewBatch);
+element("watch-steps").addEventListener("change",reviewBatch);
+
 window.recordingChanged = (state) => {
   const stopped = watchState.recording && !state.recording && state.steps.length;
   if (!state.steps.length || state.recording || state.running) {
@@ -443,6 +491,10 @@ window.recordingChanged = (state) => {
   element("pair-code").value = state.pairCode || "";
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
+  element("batch").hidden = recording || running || !steps.some(s=>s.kind==="fill");
+  element("batch-input").hidden = true;
+  element("repeat").checked = element("allow-repeat").checked = false;
+  element("rows").value = "";
   const watch = element("watch");
   watch.textContent = recording ? "■ Stop recording" : running ? "■ Stop replay" :
     steps.length ? "Approve and replay" : "● Start recording";
@@ -450,6 +502,7 @@ window.recordingChanged = (state) => {
   element("discard").hidden = running || (!recording && !steps.length);
   element("watch-heading").textContent = recording ? "Recording · " + steps.length + " captured" :
     steps.length ? "Review · " + steps.length + " captured" : "Your demonstration";
+  if (running && state.total > 1) element("watch-heading").textContent = "Row " + (state.completed+1) + " of " + state.total;
   const summary = element("watch-summary");
   summary.hidden = recording || !steps.length;
   if (!summary.hidden) {
@@ -531,11 +584,16 @@ element("watch").addEventListener("click", action(async () => {
     fields.url = fields.chrome ? "" : element("web-page").value.trim();
   }
   if (op === "watchReplay") {
-    fields.inputs = {};
-    for (const input of document.querySelectorAll("[data-fill]")) {
-      const value = input.dataset.source ? fields.inputs[input.dataset.source] : input.value;
-      if (!value?.trim()) throw new Error("Enter text for each field or choose an earlier value.");
-      fields.inputs[input.dataset.fill] = value;
+    if (element("repeat").checked) {
+      fields.rows = batchRows();
+      if (!element("allow-repeat").checked) throw new Error("Confirm the repeated actions before running.");
+    } else {
+      fields.inputs = {};
+      for (const input of document.querySelectorAll("[data-fill]")) {
+        const value = input.dataset.source ? fields.inputs[input.dataset.source] : input.value;
+        if (!value?.trim()) throw new Error("Enter text for each field or choose an earlier value.");
+        fields.inputs[input.dataset.fill] = value;
+      }
     }
     fields.clicks = [...document.querySelectorAll("[data-click]:checked")].map(box => Number(box.dataset.click));
     if (!fields.clicks.length && watchState.steps.every(step => step.kind === "candidate")) {

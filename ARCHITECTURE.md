@@ -126,3 +126,11 @@ The Soup 3 listener binds IPv4 loopback on an ephemeral port and checks the exte
 Protocol 2 requires Desktop 0.12 and extension 0.6 together. A single pairing session owns up to four document ports. Each tab is added through an explicit activeTab grant while recording. Its stable number reflects attachment order, independent of title, origin or position in the tab strip. The desktop indexes each Chrome action by the pair of tab number and document-local control index. This prevents collisions between matching copies of a page.
 
 The worker distributes preflight to all participating documents and waits for every response under one request serial. It dispatches an approved effect only to its owning port. A disconnect closes all ports and prevents subsequent replay. An already dispatched action can still take effect. The global 32-step and two-minute capture limits remain unchanged.
+
+## Scaling a demonstration
+
+The unit of reuse is an ordered task with input slots. A field gets its slot from its position in the timeline, so equally named controls in two apps remain distinct. The desktop review converts tab-separated rows into bindings and resolves user-selected references within each row. The model sees only the demonstration metadata. It has no access to batch values or dispatch authority.
+
+One approval covers the reviewed sequence and the supplied rows. The recorder checks every binding before starting, then runs a single row at a time. Each row gets fresh web and native preflight, a new in-memory action journal and a completion count. A failed check stops the queue. Cancellation clears queued values. A press is acknowledged as sent and still needs human outcome verification. No automatic retries or restart recovery are implied.
+
+This follows the [Power Automate For each pattern](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/loops). One desktop is a shared resource. Parallel workers would require isolated desktops or profiles, explicit authorization for each environment, durable non-sensitive item IDs and application-level verification before resuming an interrupted item. Those parts remain future work.
