@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.12.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.13.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.12.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.13.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -82,7 +82,7 @@ For repeated text, enter a value in the first field. On a later field, choose **
 
 ## Pair an existing Chrome tab
 
-Desktop 0.12 and extension 0.6 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+Desktop 0.13 and extension 0.7 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
 
 1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
 2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
