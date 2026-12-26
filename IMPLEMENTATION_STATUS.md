@@ -103,3 +103,7 @@ The desktop review can reuse an earlier replacement value across native and web 
 ## 0.10 practice page
 
 The static Drawing desk provides a trusted HTTPS example for combined desktop recordings. Playwright checks the title, grid and preview on narrow and wide layouts. Its controls update the page in memory.
+
+## 0.11 Chrome pairing
+
+On Kubuntu Wayland, build the desktop, extension and lab, then run `SHADOW_TEST_PAIR=1 SHADOW_HEADED=0 SHADOW_BROWSER=/usr/bin/google-chrome npm run test:browser`. The test uses a temporary browser profile, a real action popup, a loopback lab and a GTK fixture. It rejects an invalid code, replays a mixed four-step session, verifies the draft outcome and refuses a reloaded document before native dispatch. One tab per demonstration. No navigation recovery.

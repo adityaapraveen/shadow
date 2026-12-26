@@ -1,11 +1,14 @@
-// Runs in an isolated WebKit world in the selected top-level document only.
+// Isolated world shared by WebKit and the explicitly paired Chrome document.
 (() => {
   const url = location.href;
   const targets = [];
-  let active = true;
+  const extension = !!globalThis.chrome?.runtime?.id;
+  let channel;
+  let active = !extension;
   let valid = true;
   const scoped = () => valid && location.href === url && window === top;
-  const post = message => window.webkit.messageHandlers.observed.postMessage(JSON.stringify(message));
+  const post = message => extension ? channel.postMessage({step:message}) :
+    window.webkit.messageHandlers.observed.postMessage(JSON.stringify(message));
   addEventListener("pagehide", () => { valid = false; });
   function describe(node) {
     if (!node?.isConnected || node.ownerDocument !== document ||
@@ -44,15 +47,15 @@
   }
   addEventListener("input",observe,true);
   addEventListener("click",observe,true);
-  globalThis.stopCapture = () => { active = false; return true; };
+  const stopCapture = () => { active = false; return true; };
   function resolve(id) {
     if (!scoped() || active) return;
     const item = targets[id];
     const now = describe(item?.node);
     if (now && now.kind === item.kind && now.label === item.label) return item;
   }
-  globalThis.preflight = ids => ids.every(id => !!resolve(id));
-  globalThis.applyStep = (id,value) => {
+  const preflight = ids => ids.every(id => !!resolve(id));
+  const applyStep = (id,value) => {
     const item = resolve(id);
     if (!item) return "failed";
     const {node,kind,checked} = item;
@@ -69,4 +72,36 @@
     return resolve(id) && (kind === "fill" ? node.value === value : node.checked === checked)
       ? "changed" : "failed";
   };
+  const actions = {stopCapture,preflight,applyStep};
+  if (!extension) {
+    Object.assign(globalThis,actions);
+    return;
+  }
+  globalThis.releaseShadowTab?.();
+  function release() {
+    valid = active = false;
+    targets.length = 0;
+    removeEventListener("input",observe,true);
+    removeEventListener("click",observe,true);
+    chrome.runtime.onConnect.removeListener(connect);
+    channel?.disconnect();
+  }
+  function connect(port) {
+    if (port.name !== "shadow-desktop" || channel || !scoped()) return;
+    channel = port;
+    active = true;
+    channel.onDisconnect.addListener(release);
+    channel.onMessage.addListener(({operation,args,serial}) => {
+      let status = "failed";
+      try {
+        if (Object.hasOwn(actions,operation)) status = String(actions[operation](...args));
+      } finally {
+        port.postMessage({serial,status});
+      }
+    });
+  }
+  globalThis.releaseShadowTab = release;
+  chrome.runtime.onConnect.addListener(connect);
+  addEventListener("pagehide",release,{once:true});
+  return url;
 })();

@@ -1,10 +1,10 @@
 """Session-only desktop demonstrations. Observe control metadata, never key events or text payloads."""
-import json
 import os
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from chrometab import ChromeTab
 from websession import WebSession, WebStep, approved_url
 
 import gi
@@ -97,13 +97,15 @@ class Recorder:
         self.result = ""
 
     def snapshot(self):
-        return dict(recording=bool(self.listener), running=self.running, skipped=self.skipped,
+        tab = self.web if isinstance(self.web, ChromeTab) else None
+        return dict(pairCode=tab.code if tab else "", chromeHost=tab.host if tab and tab.peer else "",
+                    recording=bool(self.listener), running=self.running, skipped=self.skipped,
                     steps=[step.public() for step in self.steps], result=self.result)
 
-    def start(self, url=""):
+    def start(self, url="", chrome=False):
         if self.listener or self.running or self.steps:
             raise Unavailable()
-        if url and not approved_url(url):
+        if type(chrome) is not bool or (url and (chrome or not approved_url(url))):
             raise Unavailable()
         if self.web:
             self.web.close()
@@ -126,14 +128,16 @@ class Recorder:
         self.skipped = 0
         self.timer = GLib.timeout_add_seconds(120, self.expire)
 
-        if url:
-            if not urlsplit(url).path:
-                url += "/"
-            try:
+        try:
+            if chrome:
+                self.web = ChromeTab(self.web_changed, lambda: self.update(self.snapshot()))
+            elif url:
+                if not urlsplit(url).path:
+                    url += "/"
                 self.web = WebSession(url, self.web_changed)
-            except GLib.Error:
-                self.stop()
-                raise
+        except GLib.Error:
+            self.stop()
+            raise
 
     def web_changed(self, step):
         if not self.listener:
@@ -190,7 +194,11 @@ class Recorder:
             GLib.source_remove(self.timer)
             self.timer = None
         if listener and self.web:
-            self.web.stop()
+            if isinstance(self.web, ChromeTab) and not any(isinstance(s, WebStep) for s in self.steps):
+                self.web.close()
+                reason = reason or "No Chrome actions captured. Only listed native steps can replay."
+            else:
+                self.web.stop()
         if listener:
             for key in EVENTS:
                 listener.deregister(key)
@@ -231,11 +239,11 @@ class Recorder:
         self.result = "Checking the original controls…"
         web_ids = [s.node for s in self.steps if isinstance(s, WebStep)]
         if web_ids:
-            self.request_web("preflight(" + json.dumps(web_ids) + ")")
+            self.request_web("preflight", [web_ids])
         else:
             self.timer = GLib.idle_add(self.advance)
 
-    def request_web(self, script, index=None):
+    def request_web(self, operation, args, index=None):
         # Late responses from cancelled runs must never advance a new run.
         ticket = self.ticket = object()
 
@@ -260,7 +268,7 @@ class Recorder:
             return False
 
         self.timer = GLib.timeout_add_seconds(5, expired)
-        self.web.evaluate(script, completed)
+        self.web.request(operation, args, completed)
 
     def finish(self, message):
         self.ticket = None
@@ -310,8 +318,7 @@ class Recorder:
                 self.journal.append("pending")
                 self.result = f"Replaying web step {i+1} of {len(self.steps)}…"
                 self.update(self.snapshot())
-                value = json.dumps(self.inputs.get(str(i)))
-                self.request_web(f"applyStep({step.node},{value})", i)
+                self.request_web("applyStep", [step.node, self.inputs.get(str(i))], i)
                 return False
             current = step.read()
             if step.kind == "candidate":

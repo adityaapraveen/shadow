@@ -437,7 +437,10 @@ window.recordingChanged = (state) => {
     taskGoal = "";
   }
   element("local-ai").disabled = state.recording || state.running || !!state.steps.length;
+  element("chrome-tab").disabled = element("local-ai").disabled;
   element("web-page").disabled = element("local-ai").disabled;
+  element("pair-help").hidden = !state.pairCode;
+  element("pair-code").value = state.pairCode || "";
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
   const watch = element("watch");
@@ -505,7 +508,9 @@ window.recordingChanged = (state) => {
     }
   }
   if (recording) list.scrollTop = list.scrollHeight;
-  const hint = recording ? "Change controls in other apps. Return here to stop." :
+  const hint = recording && element("chrome-tab").checked ?
+    (state.chromeHost ? "Connected to " + state.chromeHost : state.pairCode ? "Waiting for Chrome…" : "Chrome disconnected. Discard and pair again.") :
+    recording ? "Change controls in other apps. Return here to stop." :
     "Changes appear here as you work. Only listed actions can replay in the original open windows.";
   element("watch-status").textContent = (result || hint) +
     (skipped ? " Skipped " + skipped + " unsupported changes." : "") +
@@ -513,11 +518,18 @@ window.recordingChanged = (state) => {
   setBusy(busy);
   if (stopped && element("local-ai").checked) void explainRecording();
 };
+element("chrome-tab").addEventListener("change", () => {
+  element("web-page").parentElement.hidden = element("chrome-tab").checked;
+});
+element("pair-code").addEventListener("click", event => event.target.select());
 element("watch").addEventListener("click", action(async () => {
   const op = watchState.recording ? "watchStop" : watchState.running ? "watchCancel" :
     watchState.steps.length ? "watchReplay" : "watch";
   const fields = {};
-  if (op === "watch") fields.url = element("web-page").value.trim();
+  if (op === "watch") {
+    fields.chrome = element("chrome-tab").checked;
+    fields.url = fields.chrome ? "" : element("web-page").value.trim();
+  }
   if (op === "watchReplay") {
     fields.inputs = {};
     for (const input of document.querySelectorAll("[data-fill]")) {

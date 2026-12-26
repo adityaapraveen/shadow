@@ -4,7 +4,7 @@
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
-Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The desktop app and Chrome extension run independently. Each keeps its own approvals and activity on your machine.
+Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair one Chrome tab with a desktop demonstration or run the extension independently.
 
 ## Record a demonstration
 
@@ -14,7 +14,7 @@ Press **Start recording**, work in your open native apps and optionally in the t
 
 For a local AI estimate of the overall task, install Ollama, run `ollama pull qwen2.5:1.5b` and enable **Infer the task on this device** before recording. The model sees control labels and action types. It cannot modify the replay plan.
 
-The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. For one mixed session, enter a trusted HTTPS URL before starting. Use the separate extension for existing Chrome tabs. See [recording limits](DESKTOP.md).
+The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. For one mixed session, enter a trusted HTTPS URL before starting. For an existing tab, choose **Pair an existing Chrome tab** and paste the one-time code into the Shadow extension. See [recording limits](DESKTOP.md).
 
 ## What works today
 
@@ -53,7 +53,7 @@ Enable Developer mode at `chrome://extensions`, choose **Load unpacked**, and se
 
 ## Scope and privacy
 
-- Browser replay is limited to a single trusted HTTPS document without a query or fragment, or a loopback HTTP document. Keep the extension popup open during replay. Approved control labels and literal outcomes are stored locally. Typed demonstration values and run inputs are excluded from history.
+- Browser replay is limited to a single trusted HTTPS document without a query or fragment, or a loopback HTTP document. Keep the extension popup open during standalone browser replay. Approved control labels and literal outcomes are stored locally. Typed demonstration values and run inputs are excluded from history.
 - Desktop copies support regular files up to 256 MiB directly inside approved directories. File manager requests share the destination URI with that application. Acknowledgement does not prove visible selection.
 - VLC teaching compares playback states. Shadow does not record arbitrary desktop clicks. General website automation, Windows and macOS support remain on the [roadmap](ROADMAP.md).
 

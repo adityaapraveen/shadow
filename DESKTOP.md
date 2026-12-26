@@ -79,3 +79,14 @@ Use a page without credentials, redirects, query strings or fragments. HTTP is l
 The page supports named text/search inputs, checkboxes and explicit button-type buttons in the top document. It skips synthetic events, passwords, submissions and frames. Native buttons remain focus candidates. Timing follows arrival at the host, so review closely spaced actions. The session has a shared 32-action, two-minute limit. Button dispatch cannot prove a business outcome. Check the target before repeating anything.
 
 For repeated text, enter a value in the first field. On a later field, choose **Reuse** and the numbered source. Check both applications before approving. This passes the same run input to each selected control, including the website if chosen. It never copies the contents of a live field. Each run defaults to separate values.
+
+## Pair an existing Chrome tab
+
+Desktop 0.11 and extension 0.5 support one Chrome document per recording. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+
+1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
+2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
+3. Alternate between native apps and the tab. Edit the drawing title and click Preview. Stop in Desktop, check the actions, provide replacement values and approve once.
+4. Keep that document open until finished. Reloading invalidates its targets. Discard releases the session. The extension also offers **Disconnect desktop**.
+
+Use non-sensitive tasks only. The site can see interactions and values. The pairing code is private and single-use. Clipboard managers may retain a copy. Standalone Chrome recording is separate and requires no pairing.

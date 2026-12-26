@@ -86,3 +86,7 @@ input[type=text]::placeholder { color: #959fb5; }
 #watch-summary {overflow-wrap:anywhere;max-height:150px;overflow:auto}
 #watch-steps select {width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#121c2b;color:var(--ink);font-size:14px}
 #watch-steps input:disabled {opacity:.7}
+
+#pair-help {font-size:14px;max-width:380px;margin-bottom:16px}
+#pair-code {width:100%;color:var(--ink);background:#101929;border:1px solid var(--line);padding:10px;border-radius:8px;margin-top:8px}
+#chrome-tab {margin-bottom:4px}

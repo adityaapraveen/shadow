@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 import gi
+gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import GLib, Gtk, WebKit2 as Web
 
@@ -35,6 +36,16 @@ class WebStep:
 
     def public(self):
         return dict(app=self.app, kind=self.kind, label=self.label, checked=self.checked, web=True)
+
+
+def observation(data, app):
+    if not isinstance(data, dict):
+        return None
+    index, label, kind = data.get("id"), data.get("label"), data.get("kind")
+    if (type(index) is int and 0 <= index < 32 and isinstance(label, str)
+            and label.isprintable() and 0 < len(label) <= 100
+            and kind in ("press", "fill", "toggle") and type(data.get("checked", False)) is bool):
+        return WebStep(index, app, kind, label, data.get("checked", False))
 
 
 class WebSession:
@@ -105,15 +116,15 @@ class WebSession:
         if len(raw) > 1024:
             return
         try:
-            data = json.loads(raw)
-            index, label, kind = data["id"], data["label"], data["kind"]
-            if (type(index) is int and 0 <= index < 32 and isinstance(label, str)
-                    and label.isprintable() and 0 < len(label) <= 100
-                    and kind in ("press", "fill", "toggle") and type(data.get("checked", False)) is bool):
-                self.capture(WebStep(index, "Web · " + urlsplit(self.url).netloc,
-                                     kind, label, data.get("checked", False)))
-        except (ValueError, KeyError, TypeError):
+            step = observation(json.loads(raw), "Web · " + urlsplit(self.url).netloc)
+            if step:
+                self.capture(step)
+        except ValueError:
             return
+
+    def request(self, operation, args, callback):
+        arguments = ",".join(json.dumps(value) for value in args)
+        self.evaluate(f"{operation}({arguments})", callback)
 
     def stop(self):
         self.capture = None
