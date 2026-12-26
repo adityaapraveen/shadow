@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Drawing desk · Shadow practice</title>
+  <link rel="stylesheet" href="home.css">
+  <style>
+    main {max-width:900px;margin:auto;padding:clamp(20px,6vw,72px)}
+    h1 {font-size:clamp(36px,6vw,62px);letter-spacing:-.055em;margin:40px 0 12px}
+    p {max-width:620px;color:#bfcce2;line-height:1.6}
+    .sheet {margin:30px 0 22px;border:1px solid #aecfff42;border-radius:18px;background:#101c31;overflow:hidden}
+    .sheet:has(~ label input:checked) {background-image:linear-gradient(#96d8ff19 1px,transparent 1px),linear-gradient(90deg,#96d8ff19 1px,transparent 1px);background-size:24px 24px}
+    svg {display:block;width:100%}
+    output {display:block;font-size:22px;letter-spacing:-.04em;overflow-wrap:anywhere;padding:18px 24px;background:#081121a8}
+    label {display:flex;align-items:center;gap:10px;margin:20px 0 10px}
+    input {accent-color:#9ac7ff;font:inherit}
+    input[type=checkbox] {width:18px;height:18px}
+    .row {display:flex;gap:10px;flex-wrap:wrap}
+    #title {flex:1;min-width:0;border:1px solid #859ac766;background:#101a2c;border-radius:10px;padding:12px;color:white}
+  </style>
+  <script defer src="practice.js"></script>
+</head>
+<body>
+  <main>
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Shadow</a>
+    <h1>Drawing desk</h1>
+    <p>Use this URL in Shadow Desktop. Start recording, edit a native field, then return to this window to name the drawing and click Preview. Stop in Shadow and try a different title on replay.</p>
+    <div class="sheet">
+      <svg viewBox="0 0 720 250" role="img" aria-label="Wireframe landscape">
+        <defs><linearGradient id="light"><stop stop-color="#6092ec"/><stop offset=".6" stop-color="#a7f2ff"/><stop offset="1" stop-color="#7191db"/></linearGradient></defs>
+        <g fill="none" stroke="url(#light)" stroke-width="1.2"></g>
+      </svg>
+      <output aria-label="Drawing preview">Untitled drawing</output>
+    </div>
+    <label><input type="checkbox" id="grid">Show grid</label>
+    <label for="title">Drawing title</label>
+    <div class="row"><input id="title" type="text" autocomplete="off" maxlength="60" placeholder="Coastal range"><button type="button" class="primary">Preview</button></div>
+  </main>
+</body>
+</html>

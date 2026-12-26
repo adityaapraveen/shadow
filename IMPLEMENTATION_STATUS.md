@@ -99,3 +99,7 @@ Tested on Kubuntu Wayland using two GTK fixture processes and a real WebKit loop
 ## Shared run inputs
 
 The desktop review can reuse an earlier replacement value across native and web fields by explicit selection. Desktop layout fixtures test independent defaults, reusing step one, editing the source and unlinking at desktop and mobile sizes. Resolution happens at approval and uses the existing transient input map.
+
+## 0.10 practice page
+
+The static Drawing desk provides a trusted HTTPS example for combined desktop recordings. Playwright checks the title, grid and preview on narrow and wide layouts. Its controls update the page in memory.
