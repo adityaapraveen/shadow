@@ -380,7 +380,8 @@ async function initialize() {
     page = current;
     field("scope").textContent = current.scope.origin + current.scope.path;
     showDemonstration(await send("inspect"));
-    const {connected} = await chrome.runtime.sendMessage({type:"status"});
+    const {connected,canAdd} = await chrome.runtime.sendMessage({type:"status",tabId:page.tabId});
+    field("add-tab").hidden = !canAdd || recordingMode !== "idle";
     field("pair").hidden = connected;
     field("detach").hidden = !connected;
     if (connected) {
@@ -400,15 +401,17 @@ field("detach").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({type:"detach"});
   window.close();
 });
-field("pair").addEventListener("submit", handle(async () => {
+async function joinDesktop(type) {
   if (!page || recordingMode !== "idle" || abort) return;
   const code = field("code").value.trim();
   field("code").value = "";
   const [frame] = await chrome.scripting.executeScript({target:{tabId:page.tabId},func:()=>location.href});
   if (frame.result !== page.scope.origin + page.scope.path) throw new Error("Reopen on the original page without query or fragment.");
-  const paired = await chrome.runtime.sendMessage({type:"pair",code,tabId:page.tabId,documentId:frame.documentId,url:frame.result});
+  const paired = await chrome.runtime.sendMessage({type,code,tabId:page.tabId,documentId:frame.documentId,url:frame.result});
   if (!paired) throw new Error("Pairing failed. Check the current desktop code and page.");
   window.close();
-}));
+}
+field("pair").addEventListener("submit", handle(()=>joinDesktop("pair")));
+field("add-tab").addEventListener("click", handle(()=>joinDesktop("add")));
 
 initialize().catch(() => alert("Shadow could not load its local storage."));

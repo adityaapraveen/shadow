@@ -82,11 +82,12 @@ For repeated text, enter a value in the first field. On a later field, choose **
 
 ## Pair an existing Chrome tab
 
-Desktop 0.11 and extension 0.5 support one Chrome document per recording. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+Desktop 0.12 and extension 0.6 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
 
 1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
 2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
-3. Alternate between native apps and the tab. Edit the drawing title and click Preview. Stop in Desktop, check the actions, provide replacement values and approve once.
-4. Keep that document open until finished. Reloading invalidates its targets. Discard releases the session. The extension also offers **Disconnect desktop**.
+3. To add another tab, open the extension on that page and choose **Add this tab to recording**. The badge numbers match the order you paired the tabs, even if you reorder them. After stop, the badge keeps the number so you can check the destination before replay. No second code is needed.
+4. Alternate between native apps and the paired tabs. Edit the drawing title and click Preview. Stop in Desktop, check the actions, provide replacement values and approve once.
+5. Keep every paired tab open until finished. Closing or reloading one invalidates the entire Chrome session. Discard releases the session. The extension also offers **Disconnect all tabs**.
 
 Use non-sensitive tasks only. The site can see interactions and values. The pairing code is private and single-use. Clipboard managers may retain a copy. Standalone Chrome recording is separate and requires no pairing.

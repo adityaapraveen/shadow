@@ -89,6 +89,7 @@ async function openPanel(root, page, id) {
     return !!el && !el.disabled && el.getClientRects().length > 0;
   }, selector);
   return {
+    visible: present,
     waitFor: (selector) => until(() => present(selector), selector),
     text: (selector) => evaluate((selector) => document.querySelector(selector)?.textContent, selector),
     async click(selector) {
@@ -271,10 +272,10 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   };
   try {
     await launch();
-    await t.test("pair a desktop recording with this Chrome document", {
+    for (const mode of ["reload","close","limit"]) await t.test("desktop pairing stops on tab " + mode, {
       skip:process.env.SHADOW_TEST_PAIR !== "1",
     }, async () => {
-      const desktop = spawn("/usr/bin/python3",["tests/chrome_session.py"],{stdio:["ignore","pipe","inherit"]});
+      const desktop = spawn("/usr/bin/python3",["tests/chrome_session.py",mode],{stdio:["pipe","pipe","inherit"]});
       const lines = [];
       let pending = "";
       desktop.stdout.on("data",chunk=>{
@@ -295,9 +296,51 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         assert.equal(await next("tab paired"),"ready");
         await page.locator("#title").fill("Teaching-only secret");
         await page.locator("#draft").click();
+        const extra = [];
+        const count = mode === "limit" ? 3 : mode === "close" ? 1 : 0;
+        for (let i=0; i<count; i++) {
+          const second = await context.newPage();
+          extra.push(second);
+          await second.goto(lab.origin);
+          await second.bringToFront();
+          const other = await openPanel(root,second,extension);
+          await other.click("#add-tab").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
+          assert.equal(await next("second tab paired"),"added");
+          await second.locator("#title").fill("Other title " + i);
+          await second.locator("#draft").click();
+        }
+        if (mode === "limit") {
+          const fifth = await context.newPage();
+          await fifth.goto(lab.origin);
+          await fifth.bringToFront();
+          const popup = await openPanel(root,fifth,extension);
+          await popup.waitFor("#detach");
+          assert.equal(await popup.visible("#add-tab"),false);
+          await popup.close();
+          await fifth.close();
+          desktop.stdin.write("continue\n");
+        }
         assert.equal(await next("desktop replay"),"replayed");
         assert.equal(await page.getByRole("status",{name:"Draft preview"}).textContent(),"Paired draft");
-        await page.reload();
+        const worker = context.serviceWorkers().find(w => w.url().startsWith("chrome-extension://" + extension + "/"));
+        const badges = await worker.evaluate(async () => {
+          const tabs = await chrome.tabs.query({});
+          return Promise.all(tabs.map(tab => chrome.action.getBadgeText({tabId:tab.id})));
+        });
+        assert.deepEqual(badges.filter(Boolean).sort(),Array.from({length:count+1},(_,i)=>String(i+1)));
+        if (extra.length) {
+          for (const [i,tab] of extra.entries()) {
+            assert.equal(await tab.getByRole("status",{name:"Draft preview"}).textContent(),"Other draft " + i);
+          }
+          if (mode === "limit") {
+            await extra.at(-1).locator("#draft").evaluate(button=>button.textContent="Renamed");
+            desktop.stdin.write("changed\n");
+            assert.equal(await next("stale fourth tab"),"refused");
+          }
+          await extra.at(-1).close();
+          for (const tab of extra.slice(0,-1)) await tab.close();
+          await page.bringToFront();
+        } else await page.reload();
         assert.equal(await next("navigation refusal"),"invalidated");
       } finally {
         if(desktop.exitCode===null) {

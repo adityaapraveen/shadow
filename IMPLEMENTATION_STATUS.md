@@ -111,3 +111,9 @@ On Kubuntu Wayland, build the desktop, extension and lab, then run `SHADOW_TEST_
 ## Packaged 0.11 preview
 
 Verified the extracted desktop app and unpacked 0.5 extension together with the public HTTPS Drawing desk, a GTK test process and local Ollama. Confirmed the preview text changed on replay, the native toggle returned to its demonstrated state, and replay refused the reloaded page before dispatch. The site links both release artifacts.
+
+## 0.12 multi-tab demonstrations
+
+The Chrome pairing suite covers a single reload and separate tabs with identical URLs, controls and local indices. It checks distinct replacement titles, a native GTK action before and after Chrome, and invalidation before a subsequent native change. Run the 0.11 pairing command above with the current desktop and extension builds.
+
+Verified four simultaneous copies of the local lab, distinct values for each, numbered review badges and refusal to attach a fifth. Renaming a button in tab four prevented replay before the first native effect.

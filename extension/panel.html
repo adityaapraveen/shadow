@@ -19,12 +19,13 @@
 
     <section>
       <h2>Desktop recording</h2>
-      <p class="help">Pair this trusted page to include named field edits, checkboxes and button clicks in Shadow Desktop. Keep this tab open.</p>
+      <p class="help">Pair this trusted page to include named field edits, checkboxes and button clicks in Shadow Desktop. Keep every paired tab open.</p>
       <form id="pair">
         <input id="code" placeholder="One-time code from Shadow Desktop" aria-label="One-time code" autocomplete="off" spellcheck="false" required>
         <button id="join" disabled>Pair this tab</button>
       </form>
-      <button id="detach" hidden>Disconnect desktop</button>
+      <button id="add-tab" hidden>Add this tab to recording</button>
+      <button id="detach" class="secondary" hidden>Disconnect all tabs</button>
     </section>
     <section aria-labelledby="teach-heading">
       <h2 id="teach-heading">Teach</h2>

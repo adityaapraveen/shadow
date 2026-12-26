@@ -120,3 +120,9 @@ Approval binds replacement values by timeline position. Before effects, the host
 A recording can substitute ChromeTab for WebSession. Both receive a fixed vocabulary of stopCapture, preflight and applyStep commands. The Chrome worker uses a port pinned to the selected main-frame document ID. Both builds package desktop/page.js in an isolated world. It checks the URL, original DOM reference, type and label. The tab receives structured operations only. No remote script evaluation is exposed.
 
 The Soup 3 listener binds IPv4 loopback on an ephemeral port and checks the extension origin format. Unpacked extension IDs vary, so possession of the transient pairing code is the trust boundary. The code contains the port and two independent random tokens. Chrome sends one token and verifies the returned second token before attaching. The listener closes on pairing. A worker heartbeat keeps the session available when the popup closes. Document loss closes the channel. Each result must match the current request serial. Timed-out commands are never retried automatically.
+
+## Multiple Chrome documents
+
+Protocol 2 requires Desktop 0.12 and extension 0.6 together. A single pairing session owns up to four document ports. Each tab is added through an explicit activeTab grant while recording. Its stable number reflects attachment order, independent of title, origin or position in the tab strip. The desktop indexes each Chrome action by the pair of tab number and document-local control index. This prevents collisions between matching copies of a page.
+
+The worker distributes preflight to all participating documents and waits for every response under one request serial. It dispatches an approved effect only to its owning port. A disconnect closes all ports and prevents subsequent replay. An already dispatched action can still take effect. The global 32-step and two-minute capture limits remain unchanged.
