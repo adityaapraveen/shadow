@@ -117,3 +117,5 @@ Verified the extracted desktop app and unpacked 0.5 extension together with the 
 The Chrome pairing suite covers a single reload and separate tabs with identical URLs, controls and local indices. It checks distinct replacement titles, a native GTK action before and after Chrome, and invalidation before a subsequent native change. Run the 0.11 pairing command above with the current desktop and extension builds.
 
 Verified four simultaneous copies of the local lab, distinct values for each, numbered review badges and refusal to attach a fifth. Renaming a button in tab four prevented replay before the first native effect.
+
+The 0.12 packaged desktop and extension passed a six-step GTK → two public HTTPS Drawing desk tabs → GTK run with local goal inference. Both preview results matched distinct replacement titles. The public release assets matched the build checksums.
