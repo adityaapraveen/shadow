@@ -292,6 +292,9 @@ class Recorder:
         if not self.running:
             return False
         try:
+            if (isinstance(self.web, ChromeTab) and not self.web.peer
+                    and any(isinstance(s, WebStep) for s in self.steps)):
+                raise Unavailable()
             if not self.journal:
                 for n, step in enumerate(self.steps):
                     if self.selected(n) and not isinstance(step, WebStep):

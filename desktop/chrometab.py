@@ -1,4 +1,4 @@
-"""One explicitly paired Chrome document per recording. No persistent listener."""
+"""Up to four explicitly paired Chrome documents per recording. No persistent listener."""
 import json
 import re
 import secrets
@@ -15,7 +15,7 @@ class ChromeTab:
         self.capture = capture
         self.update = update
         self.peer = None
-        self.host = ""
+        self.origins = []
         self.pending = None
         self.serial = 0
         self.server = Soup.Server()
@@ -25,6 +25,10 @@ class ChromeTab:
         self.client = secrets.token_urlsafe(16)
         self.proof = secrets.token_urlsafe(16)
         self.code = f"{port}.{self.client}.{self.proof}"
+
+    @property
+    def host(self):
+        return ", ".join(f"Tab {i+1} · {origin}" for i, origin in enumerate(self.origins))
 
     def accept(self, server, request, path, peer, *_):
         if (path != "/pair" or not self.code or
@@ -47,23 +51,29 @@ class ChromeTab:
             if not isinstance(data, dict) or kind != Soup.WebsocketDataType.TEXT:
                 raise ValueError()
             if peer != self.peer:
-                if not self.code or not secrets.compare_digest(self.client, data["client"]):
+                if data.get("protocol") != 2 or not self.code or not secrets.compare_digest(self.client, data["client"]):
                     raise ValueError()
                 self.peer = peer
                 self.code = self.client = ""
-                peer.send_text(json.dumps({"proof": self.proof}))
+                peer.send_text(json.dumps({"proof": self.proof, "protocol": 2}))
                 self.proof = ""
                 self.server.disconnect()
                 return
-            if not self.host:
+            slot = data.get("slot")
+            if "origin" in data and self.capture:
+                if type(slot) is not int or slot != len(self.origins) or slot >= 4:
+                    raise ValueError()
                 origin = data["origin"]
                 if not approved_url(origin) or urlsplit(origin).path:
                     raise ValueError()
-                self.host = origin
+                self.origins.append(origin)
                 self.update()
             elif "step" in data and self.capture:
-                step = observation(data["step"], "Chrome · " + self.host)
+                if type(slot) is not int or not 0 <= slot < len(self.origins):
+                    raise ValueError()
+                step = observation(data["step"], f"Chrome {slot+1} · {self.origins[slot]}")
                 if step:
+                    step.node = (slot, step.node)
                     self.capture(step)
             elif self.pending and data.get("serial") == self.serial:
                 callback, self.pending = self.pending, None

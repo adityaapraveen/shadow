@@ -37,20 +37,36 @@ with tempfile.TemporaryDirectory() as tmp:
         wait(lambda: len(rec.steps) == 1)
         print("ready", flush=True)
         wait(lambda: len(rec.steps) == 3)
+        values = {"1":"Paired draft"}
+        count = {"reload":0,"close":1,"limit":3}[sys.argv[1]]
+        for i in range(count):
+            wait(lambda: len(rec.web.origins) == i+2)
+            print("added", flush=True)
+            wait(lambda: len(rec.steps) == 5+2*i)
+            assert rec.steps[1].node == (0, 0) and rec.steps[3+2*i].node == (1+i, 0)
+            values[str(3+2*i)] = f"Other draft {i}"
+        if count == 3:
+            assert sys.stdin.readline().strip() == "continue"
         toggle()
-        wait(lambda: len(rec.steps) == 4)
+        wait(lambda: len(rec.steps) == 2 + 2*len(values))
         rec.stop()
-        assert [s.kind for s in rec.steps] == ["toggle","fill","press","toggle"]
+        assert [s.kind for s in rec.steps] == ["toggle"] + ["fill","press"]*len(values) + ["toggle"]
         assert "Teaching-only secret" not in json.dumps(rec.snapshot())
-        rec.replay({"1":"Paired draft"})
+        rec.replay(values)
         wait(lambda: not rec.running)
-        assert rec.journal == ["changed","changed","sent","changed"], rec.journal
+        assert rec.journal == ["changed"] + ["changed","sent"]*len(values) + ["changed"], rec.journal
         assert output.read_text() == "False" and not rec.inputs
         print("replayed", flush=True)
+        if count == 3:
+            assert sys.stdin.readline().strip() == "changed"
+            rec.replay(values)
+            wait(lambda: not rec.running)
+            assert not rec.journal and "Stopped" in rec.result and output.read_text() == "False"
+            print("refused", flush=True)
         wait(lambda: not rec.web.peer)
-        rec.replay({"1":"unused"})
+        rec.replay(values)
         wait(lambda: not rec.running)
-        assert not rec.journal and "Stopped" in rec.result
+        assert not rec.journal and "Stopped" in rec.result and output.read_text() == "False"
         print("invalidated", flush=True)
     finally:
         rec.clear()

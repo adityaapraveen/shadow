@@ -28,7 +28,7 @@ def approved_url(url):
 
 @dataclass
 class WebStep:
-    node: int
+    node: int | tuple[int, int]
     app: str
     kind: str
     label: str

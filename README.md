@@ -4,7 +4,7 @@
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
-Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair one Chrome tab with a desktop demonstration or run the extension independently.
+Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair up to four Chrome tabs with a desktop demonstration or run the extension independently.
 
 ## Record a demonstration
 
@@ -14,7 +14,7 @@ Press **Start recording**, work in your open native apps and optionally in the t
 
 For a local AI estimate of the overall task, install Ollama, run `ollama pull qwen2.5:1.5b` and enable **Infer the task on this device** before recording. The model sees control labels and action types. It cannot modify the replay plan.
 
-The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. For one mixed session, enter a trusted HTTPS URL before starting. For an existing tab, choose **Pair an existing Chrome tab** and paste the one-time code into the Shadow extension. See [recording limits](DESKTOP.md).
+The desktop recorder uses AT-SPI. Button focus can come from the keyboard or app activation, so it is only a suggestion. Unfocused buttons and custom-drawn controls can be missed. Keep the original windows open. For one mixed session, enter a trusted HTTPS URL before starting. For an existing tab, choose **Pair an existing Chrome tab** and paste the one-time code into the Shadow extension. On additional tabs, choose **Add this tab to recording**. See [recording limits](DESKTOP.md).
 
 ## What works today
 

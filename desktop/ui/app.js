@@ -509,7 +509,7 @@ window.recordingChanged = (state) => {
   }
   if (recording) list.scrollTop = list.scrollHeight;
   const hint = recording && element("chrome-tab").checked ?
-    (state.chromeHost ? "Connected to " + state.chromeHost : state.pairCode ? "Waiting for Chrome…" : "Chrome disconnected. Discard and pair again.") :
+    (state.chromeHost ? "Connected to " + state.chromeHost + ". Open Shadow on another tab to add it." : state.pairCode ? "Waiting for Chrome…" : "Chrome disconnected. Discard and pair again.") :
     recording ? "Change controls in other apps. Return here to stop." :
     "Changes appear here as you work. Only listed actions can replay in the original open windows.";
   element("watch-status").textContent = (result || hint) +
