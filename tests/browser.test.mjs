@@ -294,6 +294,16 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         await panel.set("#code",code);
         await panel.click("#join").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
         assert.equal(await next("tab paired"),"ready");
+        if (mode === "close") {
+          await page.evaluate(()=>{
+            window.previewCount = 0;
+            document.querySelector("#draft").addEventListener("click",()=>{
+              const input = document.querySelector("#title");
+              input.replaceWith(input.cloneNode());
+              window.previewCount++;
+            });
+          });
+        }
         await page.locator("#title").fill("Teaching-only secret");
         await page.locator("#draft").click();
         const extra = [];
@@ -322,6 +332,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         }
         assert.equal(await next("desktop replay"),"replayed");
         assert.equal(await page.getByRole("status",{name:"Draft preview"}).textContent(),"Paired draft");
+        if (mode === "close") assert.equal(await page.evaluate(()=>window.previewCount), 3);
         const worker = context.serviceWorkers().find(w => w.url().startsWith("chrome-extension://" + extension + "/"));
         const badges = await worker.evaluate(async () => {
           const tabs = await chrome.tabs.query({});
