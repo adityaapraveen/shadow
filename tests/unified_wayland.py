@@ -27,7 +27,7 @@ class Fixture(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(b"""<input aria-label="Title" autofocus>
+        self.wfile.write(b"""<input id="title" aria-label="Title" autofocus>
         <button type="button" onclick="document.title=document.querySelector('input').value">Preview</button>
         <input type="checkbox" aria-label="Grid"><input type="password" aria-label="Password">""")
 
@@ -111,6 +111,21 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture)
                 raise AssertionError("accepted invalid batch")
             except Unavailable:
                 assert not rec.running and not rec.rows and both(False)
+        def page_change(script):
+            done = []
+            rec.web.view.evaluate_javascript(script+";true", -1, None, None, None,
+                lambda view, result, *_: done.append(view.evaluate_javascript_finish(result).to_boolean()), None)
+            wait(lambda: done)
+            assert done == [True]
+
+        page_change("document.querySelector('#title').after(document.querySelector('#title').cloneNode())")
+        rec.replay({"1":"unused"})
+        wait(lambda: not rec.running)
+        assert not rec.journal and both(False)
+        page_change("document.querySelectorAll('#title')[1].remove()")
+        page_change("""document.addEventListener('input',event=>{
+            if(event.target.id==='title' && !event.isTrusted) event.target.replaceWith(event.target.cloneNode())
+        })""")
         rec.replay(rows=[{"1":"first"},{"1":"second"},{"1":"third"}])
         wait(lambda: not rec.running)
         assert rec.completed == 3 and rec.sent == 3 and rec.web.view.get_title() == "third"
@@ -131,6 +146,11 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture)
         rec.replay({"1":"cancelled"})
         rec.cancel()
         assert not rec.running and not rec.inputs
+        page_change("document.querySelector('#title').type='password'")
+        rec.replay({"1":"unused"})
+        wait(lambda: not rec.running)
+        assert not rec.journal and both(False)
+        page_change("document.querySelector('#title').type='text'")
         done = []
         rec.web.view.evaluate_javascript(
             """document.querySelector('button').textContent='Changed';

@@ -30,6 +30,16 @@
           .test([label,node.id,node.name,node.placeholder].join(" ")))) return;
     return {kind,label};
   }
+  // Only a uniquely identified text input can survive DOM replacement.
+  // Keep all hints inside this document. Never send selectors to the host.
+  function uniqueInput(id) {
+    const matches = document.querySelectorAll("#" + CSS.escape(id));
+    return matches.length === 1 && matches[0] instanceof HTMLInputElement ? matches[0] : null;
+  }
+  function anchorFor(node,kind) {
+    if (kind !== "fill" || !node.id || node.id.length > 128 || uniqueInput(node.id) !== node) return;
+    return {id:node.id,parent:node.parentElement,form:node.form,type:node.type,name:node.name};
+  }
   function observe(event) {
     if (!active || !scoped() || !event.isTrusted) return;
     const node = event.target.closest("button,input");
@@ -42,7 +52,7 @@
       return;
     }
     if (targets.length >= 32) return;
-    const id = targets.push({...info,node,checked:info.kind === "toggle" && node.checked}) - 1;
+    const id = targets.push({...info,node,anchor:anchorFor(node,info.kind),checked:info.kind === "toggle" && node.checked}) - 1;
     post({...info,id,checked:targets[id].checked});
   }
   addEventListener("input",observe,true);
@@ -51,8 +61,19 @@
   function resolve(id) {
     if (!scoped() || active) return;
     const item = targets[id];
-    const now = describe(item?.node);
-    if (now && now.kind === item.kind && now.label === item.label) return item;
+    if (!item) return;
+    let {node,anchor} = item;
+    if (anchor) {
+      const candidate = uniqueInput(anchor.id);
+      if (!candidate || (node.isConnected && node !== candidate) ||
+          candidate.parentElement !== anchor.parent || candidate.form !== anchor.form ||
+          candidate.name !== anchor.name || candidate.type !== anchor.type) return;
+      node = candidate;
+    }
+    const now = describe(node);
+    if (!now || now.kind !== item.kind || now.label !== item.label) return;
+    item.node = node;
+    return item;
   }
   const preflight = ids => ids.every(id => !!resolve(id));
   const applyStep = (id,value) => {
@@ -63,13 +84,16 @@
       if (typeof value !== "string" || (node.maxLength >= 0 && value.length > node.maxLength)) return "failed";
       node.value = value;
       node.dispatchEvent(new Event("input",{bubbles:true}));
-      node.dispatchEvent(new Event("change",{bubbles:true}));
+      const live = resolve(id)?.node;
+      if (!live || live.value !== value) return "failed";
+      live.dispatchEvent(new Event("change",{bubbles:true}));
     } else {
       if (kind === "toggle" && node.checked === checked) return "matched";
       node.click();
       if (kind === "press") return "sent";
     }
-    return resolve(id) && (kind === "fill" ? node.value === value : node.checked === checked)
+    const live = resolve(id)?.node;
+    return live && (kind === "fill" ? live.value === value : live.checked === checked)
       ? "changed" : "failed";
   };
   const actions = {stopCapture,preflight,applyStep};

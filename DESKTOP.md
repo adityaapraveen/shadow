@@ -100,3 +100,5 @@ Use non-sensitive tasks only. The site can see interactions and values. The pair
 4. Check the row and button counts. Confirm repetition and approve once. Use **Stop replay** to cancel.
 
 The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.
+
+In Desktop 0.13 and Chrome extension 0.7, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.

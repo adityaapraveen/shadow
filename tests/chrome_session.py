@@ -52,8 +52,12 @@ with tempfile.TemporaryDirectory() as tmp:
         rec.stop()
         assert [s.kind for s in rec.steps] == ["toggle"] + ["fill","press"]*len(values) + ["toggle"]
         assert "Teaching-only secret" not in json.dumps(rec.snapshot())
-        rec.replay(values)
+        if count == 1:
+            rec.replay(rows=[{"1":"First","3":"Second"},values])
+        else:
+            rec.replay(values)
         wait(lambda: not rec.running)
+        assert rec.completed == (2 if count == 1 else 1)
         assert rec.journal == ["changed"] + ["changed","sent"]*len(values) + ["changed"], rec.journal
         assert output.read_text() == "False" and not rec.inputs
         print("replayed", flush=True)
