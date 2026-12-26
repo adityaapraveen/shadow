@@ -107,3 +107,7 @@ The static Drawing desk provides a trusted HTTPS example for combined desktop re
 ## 0.11 Chrome pairing
 
 On Kubuntu Wayland, build the desktop, extension and lab, then run `SHADOW_TEST_PAIR=1 SHADOW_HEADED=0 SHADOW_BROWSER=/usr/bin/google-chrome npm run test:browser`. The test uses a temporary browser profile, a real action popup, a loopback lab and a GTK fixture. It rejects an invalid code, replays a mixed four-step session, verifies the draft outcome and refuses a reloaded document before native dispatch. One tab per demonstration. No navigation recovery.
+
+## Packaged 0.11 preview
+
+Verified the extracted desktop app and unpacked 0.5 extension together with the public HTTPS Drawing desk, a GTK test process and local Ollama. Confirmed the preview text changed on replay, the native toggle returned to its demonstrated state, and replay refused the reloaded page before dispatch. The site links both release artifacts.
