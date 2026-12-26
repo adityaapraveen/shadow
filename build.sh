@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 go_bin="${GO:-go}"
 output=dist/chromium
 mkdir -p "$output"
-cp extension/* "$output/"
+cp extension/* desktop/page.js "$output/"
 cp LICENSE "$output/LICENSE"
 goroot=$("$go_bin" env GOROOT)
 helper=$goroot/lib/wasm/wasm_exec.js

@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Shadow",
-  "version": "0.4.0",
+  "version": "0.5.0",
+  "background": {"service_worker": "desktop.js"},
   "description": "Teach and verify repeatable tasks on trusted HTTPS or local pages.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -15,7 +16,7 @@
     "default_title": "Shadow"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' ws://127.0.0.1:*"
   },
   "commands": {
     "_execute_action": {

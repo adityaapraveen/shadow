@@ -271,6 +271,41 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   };
   try {
     await launch();
+    await t.test("pair a desktop recording with this Chrome document", {
+      skip:process.env.SHADOW_TEST_PAIR !== "1",
+    }, async () => {
+      const desktop = spawn("/usr/bin/python3",["tests/chrome_session.py"],{stdio:["ignore","pipe","inherit"]});
+      const lines = [];
+      let pending = "";
+      desktop.stdout.on("data",chunk=>{
+        pending += chunk.toString();
+        const parts = pending.split("\n");
+        pending = parts.pop();
+        lines.push(...parts);
+      });
+      const next = label=>until(()=>lines.shift(),label,12000);
+      try {
+        const code = await next("desktop startup");
+        const panel = await openPanel(root,page,extension);
+        await panel.set("#code",code.replace(/\.[^.]+\./,"."+"0".repeat(22)+"."));
+        await panel.click("#join");
+        await until(async ()=>(await panel.text("#message")).includes("Pairing failed"),"reject wrong code");
+        await panel.set("#code",code);
+        await panel.click("#join").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
+        assert.equal(await next("tab paired"),"ready");
+        await page.locator("#title").fill("Teaching-only secret");
+        await page.locator("#draft").click();
+        assert.equal(await next("desktop replay"),"replayed");
+        assert.equal(await page.getByRole("status",{name:"Draft preview"}).textContent(),"Paired draft");
+        await page.reload();
+        assert.equal(await next("navigation refusal"),"invalidated");
+      } finally {
+        if(desktop.exitCode===null) {
+          try { await until(()=>desktop.exitCode!==null,"fixture shutdown",1200); }
+          finally { if(desktop.exitCode===null) desktop.kill(); }
+        }
+      }
+    });
     const ids = [];
     for (const task of tasks) {
       await t.test(task.name + " can be taught and verified", async () => {

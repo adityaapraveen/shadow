@@ -132,7 +132,7 @@ class Shadow(Gtk.Application):
         if operation == "watch" and url != "" and not approved_url(url):
             self.reply(key, {"error": "Use an HTTPS page without credentials, query or fragment, or a local 127.0.0.1 page."})
             return
-        controls = {"watch": lambda: self.recorder.start(url), "watchStop": self.recorder.stop,
+        controls = {"watch": lambda: self.recorder.start(url, message.get("chrome", False)), "watchStop": self.recorder.stop,
                     "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks")),
                     "watchCancel": self.recorder.cancel}
         if operation in controls:

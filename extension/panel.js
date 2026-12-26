@@ -272,6 +272,7 @@ async function runWorkflow(item, inputs, signal) {
 }
 
 field("start").addEventListener("click", handle(async () => {
+  if ((await chrome.runtime.sendMessage({type:"status"})).connected) throw new Error("Disconnect desktop first.");
   showDemonstration(await send("start", { captureEdits: field("capture").checked }));
   window.close();
 }));
@@ -345,6 +346,7 @@ field("save").addEventListener("click", handle(async () => {
 workflowSelect.addEventListener("change", showInputs);
 runForm.addEventListener("submit", handle(async () => {
   if (abort || recordingMode !== "idle" || !page || !send) return;
+  if ((await chrome.runtime.sendMessage({type:"status"})).connected) throw new Error("Disconnect desktop first.");
   const item = workflows.find(({ id }) => id === workflowSelect.value);
   if (!item) return;
   const inputs = Object.fromEntries(new FormData(runForm));
@@ -378,6 +380,14 @@ async function initialize() {
     page = current;
     field("scope").textContent = current.scope.origin + current.scope.path;
     showDemonstration(await send("inspect"));
+    const {connected} = await chrome.runtime.sendMessage({type:"status"});
+    field("pair").hidden = connected;
+    field("detach").hidden = !connected;
+    if (connected) {
+      field("start").disabled = true;
+      field("run-button").disabled = true;
+    }
+    field("join").disabled = connected || recordingMode !== "idle";
   } catch (error) {
     page = undefined;
     field("scope").textContent = "Open a trusted HTTPS or local HTTP page";
@@ -385,5 +395,20 @@ async function initialize() {
     setRunning(false);
   }
 }
+
+field("detach").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({type:"detach"});
+  window.close();
+});
+field("pair").addEventListener("submit", handle(async () => {
+  if (!page || recordingMode !== "idle" || abort) return;
+  const code = field("code").value.trim();
+  field("code").value = "";
+  const [frame] = await chrome.scripting.executeScript({target:{tabId:page.tabId},func:()=>location.href});
+  if (frame.result !== page.scope.origin + page.scope.path) throw new Error("Reopen on the original page without query or fragment.");
+  const paired = await chrome.runtime.sendMessage({type:"pair",code,tabId:page.tabId,documentId:frame.documentId,url:frame.result});
+  if (!paired) throw new Error("Pairing failed. Check the current desktop code and page.");
+  window.close();
+}));
 
 initialize().catch(() => alert("Shadow could not load its local storage."));
