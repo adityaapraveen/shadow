@@ -92,6 +92,10 @@ class Recorder:
         self.steps = []
         self.journal = []
         self.inputs = {}
+        self.rows = []
+        self.completed = 0
+        self.total = 0
+        self.sent = 0
         self.skipped = 0
         self.running = False
         self.result = ""
@@ -99,6 +103,7 @@ class Recorder:
     def snapshot(self):
         tab = self.web if isinstance(self.web, ChromeTab) else None
         return dict(pairCode=tab.code if tab else "", chromeHost=tab.host if tab and tab.peer else "",
+                    completed=self.completed, total=self.total,
                     recording=bool(self.listener), running=self.running, skipped=self.skipped,
                     steps=[step.public() for step in self.steps], result=self.result)
 
@@ -213,12 +218,14 @@ class Recorder:
             self.web = None
         self.running = False
         self.inputs.clear()
+        self.rows.clear()
+        self.completed = self.total = self.sent = 0
         self.steps.clear()
         self.journal.clear()
         self.result = ""
         self.skipped = 0
 
-    def replay(self, inputs=None, clicks=None):
+    def replay(self, inputs=None, clicks=None, rows=None):
         if self.listener or self.running or not self.steps:
             raise Unavailable()
         if inputs is None:
@@ -227,15 +234,31 @@ class Recorder:
             clicks = []
         required = {str(i) for i, step in enumerate(self.steps) if step.kind == "fill"}
         candidates = {i for i, step in enumerate(self.steps) if step.kind == "candidate"}
-        if (not isinstance(inputs, dict) or set(inputs) != required
-                or any(not isinstance(v, str) or not v.isprintable() or not v.strip() or len(v)>512 for v in inputs.values())
-                or not isinstance(clicks, list) or any(type(i) is not int or i not in candidates for i in clicks)
+        if rows is None:
+            rows = [inputs]
+        elif (not required or inputs or not isinstance(rows, list) or not 2 <= len(rows) <= 100
+              or len(rows) * len(self.steps) > 1000):
+            raise Unavailable()
+        # Validate the entire queue before dispatching even the first row.
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != required or
+                    any(not isinstance(v, str) or not v.isprintable() or not v.strip()
+                        or len(v) > 512 for v in row.values())):
+                raise Unavailable()
+        if (not isinstance(clicks, list) or any(type(i) is not int or i not in candidates for i in clicks)
                 or (not clicks and len(candidates) == len(self.steps))):
             raise Unavailable()
-        self.inputs = inputs.copy()
+        self.rows = [row.copy() for row in reversed(rows)]
+        self.total = len(rows)
+        self.completed = self.sent = 0
         self.clicks = set(clicks)
-        self.journal.clear()
         self.running = True
+        self.begin_row()
+
+    def begin_row(self):
+        self.inputs.clear()
+        self.inputs = self.rows.pop()
+        self.journal.clear()
         self.result = "Checking the original controls…"
         web_ids = [s.node for s in self.steps if isinstance(s, WebStep)]
         if web_ids:
@@ -272,6 +295,9 @@ class Recorder:
 
     def finish(self, message):
         self.ticket = None
+        self.rows.clear()
+        if self.total > 1 and self.completed < self.total:
+            message = f"Completed {self.completed} of {self.total}. Row {self.completed+1} may be incomplete. " + message
         self.inputs.clear()
         self.running = False
         self.result = message
@@ -304,10 +330,19 @@ class Recorder:
                 count = self.journal.count("changed")
                 matched = self.journal.count("matched")
                 sent = self.journal.count("sent")
+                self.sent += sent
+                self.completed += 1
+                if self.rows:
+                    self.begin_row()
+                    self.update(self.snapshot())
+                    return False
                 skipped = self.journal.count("skipped")
                 message = f"Changed {count}, already matched {matched}."
-                if sent:
-                    message += f" Sent {sent} button actions. Check their results in the app."
+                if self.total > 1:
+                    message = f"Completed {self.completed} of {self.total} rows."
+                    skipped *= self.total
+                if self.sent:
+                    message += f" Sent {self.sent} button actions. Check their results in the app."
                 if skipped:
                     message += f" Left out {skipped} unconfirmed buttons."
                 self.finish(message)

@@ -133,7 +133,7 @@ class Shadow(Gtk.Application):
             self.reply(key, {"error": "Use an HTTPS page without credentials, query or fragment, or a local 127.0.0.1 page."})
             return
         controls = {"watch": lambda: self.recorder.start(url, message.get("chrome", False)), "watchStop": self.recorder.stop,
-                    "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks")),
+                    "watchDiscard": self.recorder.clear, "watchReplay": lambda: self.recorder.replay(message.get("inputs"), message.get("clicks"), message.get("rows")),
                     "watchCancel": self.recorder.cancel}
         if operation in controls:
             if self.dialog or self.process:

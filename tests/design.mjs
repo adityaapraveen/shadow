@@ -18,9 +18,9 @@ try {
       });
       if(target==="desktop") await page.addInitScript(()=>{
         window.webkit={messageHandlers:{shadow:{postMessage(raw){
-          const {id,op,inputs}=JSON.parse(raw);
-          if(op==="watchReplay") window.testBindings=inputs;
-          const value=op==="watch"?{recording:true,steps:[]}:
+          const {id,op,inputs,rows}=JSON.parse(raw);
+          if(op==="watchReplay") window.testBindings=rows || inputs;
+          const value=op==="watchReplay"?{recording:false,running:true,steps:[]}:op==="watch"?{recording:true,steps:[]}:
             op==="watchStop"?{recording:false,steps:[{app:"Canvas",label:"Show grid",checked:true},{app:"Editor",label:"Snap to grid",checked:true}]}:
             op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
           queueMicrotask(()=>window.shadowReply(id,{value}));
@@ -90,6 +90,27 @@ try {
         await page.locator("[data-fill='0']").fill("Revised");
         await page.click("#watch");
         assert.deepEqual(await page.evaluate(()=>window.testBindings),{"0":"Revised","1":"Revised","3":"Draft"});
+        await page.evaluate(()=>window.recordingChanged({steps:[
+          {kind:"fill",app:"Canvas",label:"Title"},
+          {kind:"fill",app:"Chrome 1",label:"Drawing",web:true},
+          {kind:"press",app:"Chrome 1",label:"Preview",web:true},
+          {kind:"fill",app:"Editor",label:"Project"}
+        ]}));
+        await sources.first().selectOption("0");
+        await page.check("#repeat");
+        await page.fill("#rows","One\tA\nTwo");
+        assert.match(await page.textContent("#row-count"), /Row 2/);
+        await page.check("#allow-repeat");
+        await page.fill("#rows","One\tA\nTwo\tB\n");
+        assert.ok(!await page.isChecked("#allow-repeat"));
+        assert.match(await page.textContent("#row-count"), /2 button presses/);
+        await page.check("#allow-repeat");
+        await page.screenshot({path:"dist/design/batch-"+width+".png",fullPage:true});
+        await page.click("#watch");
+        assert.deepEqual(await page.evaluate(()=>window.testBindings),[
+          {"0":"One","1":"One","3":"A"},{"0":"Two","1":"Two","3":"B"}]);
+        assert.equal(await page.inputValue("#rows"),"");
+        await page.evaluate(()=>window.recordingChanged({steps:[]}));
         await page.click("#first-media");await page.locator("#media").waitFor();
         await page.click("#nav-workflows");await page.click("#sample");await page.locator("#editor").waitFor();
         await page.screenshot({path:"dist/design/editor-"+width+".png",fullPage:true});

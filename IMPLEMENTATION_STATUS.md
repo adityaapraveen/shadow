@@ -119,3 +119,7 @@ The Chrome pairing suite covers a single reload and separate tabs with identical
 Verified four simultaneous copies of the local lab, distinct values for each, numbered review badges and refusal to attach a fifth. Renaming a button in tab four prevented replay before the first native effect.
 
 The 0.12 packaged desktop and extension passed a six-step GTK → two public HTTPS Drawing desk tabs → GTK run with local goal inference. Both preview results matched distinct replacement titles. The public release assets matched the build checksums.
+
+## 0.13 parameterized replay
+
+One reviewed session can run on a bounded table of inputs across the existing adapters. The queue test in tests/batch_test.py simulates 100 rows and a failed preflight on row 37. The native UI test drives two real GTK rows. The mixed Wayland test covers three rows, malformed inputs and cancellation. These tests establish action dispatch and selected readbacks, not successful business transactions or durable background processing.

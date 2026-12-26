@@ -14,7 +14,7 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 sys.path.insert(0, str(Path(sys.argv[1]).resolve().parent))
-from recorder import Recorder
+from recorder import Recorder, Unavailable
 from websession import approved_url
 from intent import infer
 
@@ -104,6 +104,22 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture)
         native(1)
         def both(value):
             return all((Path(tmp)/name).read_text() == str(value) for name in ("Canvas","Editor"))
+        wait(lambda: both(False))
+        for invalid in ([{"1":"valid"},{}], [{"1":"a"}]*101, [{"1":"x"},{"1":" "}]):
+            try:
+                rec.replay(rows=invalid)
+                raise AssertionError("accepted invalid batch")
+            except Unavailable:
+                assert not rec.running and not rec.rows and both(False)
+        rec.replay(rows=[{"1":"first"},{"1":"second"},{"1":"third"}])
+        wait(lambda: not rec.running)
+        assert rec.completed == 3 and rec.sent == 3 and rec.web.view.get_title() == "third"
+        assert not rec.rows and not rec.inputs and "third" not in json.dumps(rec.snapshot())
+        rec.replay(rows=[{"1":"cancelled"},{"1":"unused"}])
+        rec.cancel()
+        assert not rec.running and not rec.inputs and not rec.rows
+        native(0)
+        native(1)
         wait(lambda: both(False))
         rec.replay({"1":"replacement"})
         wait(lambda: not rec.running)

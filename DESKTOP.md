@@ -91,3 +91,12 @@ Desktop 0.12 and extension 0.6 support up to four Chrome tabs per recording. Upd
 5. Keep every paired tab open until finished. Closing or reloading one invalidates the entire Chrome session. Discard releases the session. The extension also offers **Disconnect all tabs**.
 
 Use non-sensitive tasks only. The site can see interactions and values. The pairing code is private and single-use. Clipboard managers may retain a copy. Standalone Chrome recording is separate and requires no pairing.
+
+## Run a demonstration for many rows
+
+1. Demonstrate one complete item, including any steps required to prepare for the next item. Stop recording and review the timeline.
+2. Select **Run for multiple rows**. Use **Reuse** where two fields should receive the same column. Choose the native buttons that should run on every row.
+3. Paste spreadsheet cells in the displayed column order, without a header. Use one line per item and tabs between cells. Embedded tabs, line breaks, empty cells and fields over 512 characters are unsupported.
+4. Check the row and button counts. Confirm repetition and approve once. Use **Stop replay** to cancel.
+
+The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.

@@ -90,3 +90,7 @@ input[type=text]::placeholder { color: #959fb5; }
 #pair-help {font-size:14px;max-width:380px;margin-bottom:16px}
 #pair-code {width:100%;color:var(--ink);background:#101929;border:1px solid var(--line);padding:10px;border-radius:8px;margin-top:8px}
 #chrome-tab {margin-bottom:4px}
+#batch {border-top:1px solid var(--line);padding:0 0 8px}
+#batch-input p {font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:#c7d8ea}
+#rows {display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:10px;resize:vertical;color:var(--ink);background:#09121e;border:1px solid var(--line);border-radius:8px;font:14px/1.5 monospace;white-space:pre}
+#watch-steps input[hidden] {display:none}
