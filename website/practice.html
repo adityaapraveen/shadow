@@ -17,6 +17,9 @@
     label {display:flex;align-items:center;gap:10px;margin:20px 0 10px}
     input {accent-color:#9ac7ff;font:inherit}
     input[type=checkbox] {width:18px;height:18px}
+    #count {float:right;color:#a7d4ff;font-size:14px;padding-top:6px}
+    .sample {margin-top:26px;padding-top:16px;border-top:1px solid #aecfff42}
+    pre {margin-top:12px;color:#d7e7ff;line-height:1.6;user-select:all}
     .row {display:flex;gap:10px;flex-wrap:wrap}
     #title {flex:1;min-width:0;border:1px solid #859ac766;background:#101a2c;border-radius:10px;padding:12px;color:white}
   </style>
@@ -26,7 +29,7 @@
   <main>
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Shadow</a>
     <h1>Drawing desk</h1>
-    <p>Pair this tab in Shadow Desktop. Name the drawing and click Preview. To practice across tabs, open a second copy and choose Add this tab to recording in the extension. Try a different title in each.</p>
+    <p>Pair this tab in Shadow Desktop. While recording, name a drawing and click Preview once. Stop recording and try the sample batch below.</p>
     <div class="sheet">
       <svg viewBox="0 0 720 250" role="img" aria-label="Wireframe landscape">
         <defs><linearGradient id="light"><stop stop-color="#6092ec"/><stop offset=".6" stop-color="#a7f2ff"/><stop offset="1" stop-color="#7191db"/></linearGradient></defs>
@@ -35,8 +38,15 @@
       <output aria-label="Drawing preview">Untitled drawing</output>
     </div>
     <label><input type="checkbox" id="grid">Show grid</label>
+    <span id="count" role="status">0 previews</span>
     <label for="title">Drawing title</label>
     <div class="row"><input id="title" type="text" autocomplete="off" maxlength="60" placeholder="Coastal range"><button type="button" class="primary">Preview</button></div>
+    <div class="sample">
+      <p>Choose <b>Run for multiple rows</b> in Desktop and paste these three lines. After replay, look for four previews including your demonstration.</p>
+      <pre>Summit
+Lagoon
+Harbor</pre>
+    </div>
   </main>
 </body>
 </html>

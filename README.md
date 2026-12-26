@@ -1,6 +1,6 @@
 # Shadow
 
-[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.12](https://github.com/adityaapraveen/shadow/releases/tag/v0.12.0-preview.1)
+[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.13](https://github.com/adityaapraveen/shadow/releases/tag/v0.13.0-preview.1)
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 

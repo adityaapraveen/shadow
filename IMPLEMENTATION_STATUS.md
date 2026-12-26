@@ -127,3 +127,7 @@ One reviewed session can run on a bounded table of inputs across the existing ad
 ## Redrawn fields
 
 The WebKit test replaces the text input during an input event, rejects duplicate IDs and rejects a field changed to password. The Chrome test replaces the first tab's field after each preview and checks independent values across two tabs and two rows.
+
+## Packaged batch exercise
+
+With the packaged 0.13 UI and Chrome 0.7, one six-step demonstration ran on three rows across GTK and two live HTTPS Drawing desk tabs. Verified both final titles, three completed rows, six dispatched button actions and refusal after tab closure. The practice page includes example inputs and a per-page counter.

@@ -8,6 +8,9 @@ for (let i = 0; i < 26; i++) {
   path.setAttribute("opacity", 1 - i / 34);
   lines.append(path);
 }
+let previews = 0;
 document.querySelector("button").addEventListener("click", () => {
+  previews++;
+  document.querySelector("#count").textContent = previews === 1 ? "1 preview" : previews + " previews";
   document.querySelector("output").textContent = document.querySelector("#title").value.trim() || "Untitled drawing";
 });
