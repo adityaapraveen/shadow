@@ -55,7 +55,16 @@ try {
         await page.click("a[href='#workflows']");
         await page.getByText("Play or pause VLC",{exact:true}).click();
         assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
-        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.9\.0_amd64\.deb$/);
+        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.10\.0_amd64\.deb$/);
+      }
+      if(target==="site"){
+        await page.goto(new URL("practice.html",page.url()).href);
+        await page.getByLabel("Drawing title").fill("Coastal range");
+        await page.getByLabel("Show grid").check();
+        await page.getByRole("button",{name:"Preview"}).click();
+        assert.equal(await page.textContent("output"),"Coastal range");
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        await page.screenshot({path:"dist/design/practice-"+width+".png",fullPage:true});
       }
       if(target==="desktop"){
         await page.click("#watch");

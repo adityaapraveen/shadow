@@ -22,7 +22,7 @@ The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the n
 Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
 
 ```sh
-dpkg-deb -x shadow_0.9.0_amd64.deb ./shadow-preview
+dpkg-deb -x shadow_0.10.0_amd64.deb ./shadow-preview
 ./shadow-preview/usr/bin/shadow
 ```
 

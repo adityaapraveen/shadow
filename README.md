@@ -1,12 +1,14 @@
 # Shadow
 
-[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.9](https://github.com/adityaapraveen/shadow/releases/tag/v0.9.0-preview.1)
+[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.10](https://github.com/adityaapraveen/shadow/releases/tag/v0.10.0-preview.1)
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
 Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. The desktop app and Chrome extension run independently. Each keeps its own approvals and activity on your machine.
 
 ## Record a demonstration
+
+Try the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in the desktop URL field. Record a native edit, enter a drawing title and click Preview. Choose **Reuse** on replay to share a fresh value with the web page.
 
 Press **Start recording**, work in your open native apps and optionally in the temporary web window and press **Stop recording**. Shadow shows an ordered timeline and a two-line summary. Supply fresh text for detected fields and check **Press on replay** for intended buttons before choosing **Approve and replay**.
 
