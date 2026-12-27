@@ -138,3 +138,9 @@ This follows the [Power Automate For each pattern](https://learn.microsoft.com/e
 ### Re-resolving a redrawn field
 
 [Playwright locators](https://playwright.dev/docs/locators) resolve elements again when a page rerenders. Shadow applies this pattern only to text inputs with a unique ID at capture. Within the same document and URL, the replacement must have that unique ID, the original parent and form objects, the same input type, name and label, and pass the field eligibility checks. A connected original cannot silently switch to another node. Readback uses the current field even if the input handler replaced it. Shadow never retries a write to repair a failed readback. Buttons and toggles keep their original references.
+
+## Durable demonstration metadata
+
+The desktop host projects live steps onto a closed, versioned JSON schema. Each explicit save publishes a new private file under the workspace demonstrations directory using a synced temporary file and an atomic hard link. No executable script or live reference is serialized. These files are separate from the Go backend's file and media workflow database.
+
+Opening a task matches the application executable path, accessibility app name, role and label against the open accessibility tree. The lookup has a bounded node budget and rejects duplicates. A temporary WebKit page requires the original user-provided address to match its saved fingerprint. Web preflight resolves a unique eligible control for each action kind and label in that page. No effect is dispatched until fresh review and approval. These checks cannot establish business context or account identity.

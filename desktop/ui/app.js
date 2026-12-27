@@ -489,6 +489,13 @@ window.recordingChanged = (state) => {
   element("web-page").disabled = element("local-ai").disabled;
   element("pair-help").hidden = !state.pairCode;
   element("pair-code").value = state.pairCode || "";
+  element("save-task").hidden = recordingDisabled(state);
+  element("saved-tasks").hidden = !!(state.steps.length || state.recording || state.running || !element("task-list").childElementCount);
+  if (element("save-task").hidden) {
+    element("task-name").value = "";
+    element("store-task").disabled = false;
+    element("store-task").textContent = "Save task";
+  }
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
   element("batch").hidden = recording || running || !steps.some(s=>s.kind==="fill");
@@ -605,7 +612,43 @@ element("watch").addEventListener("click", action(async () => {
 element("discard").addEventListener("click", action(async () => {
   window.recordingChanged(await call("watchDiscard"));
 }));
+function recordingDisabled(state) {
+  return !state.steps.length || state.recording || state.running || state.steps.some(step=>step.web && step.app.startsWith("Chrome "));
+}
+function showTasks(tasks) {
+  const list = element("task-list");
+  list.replaceChildren();
+  if (!Array.isArray(tasks)) return;
+  for (const task of tasks) {
+    const row = append(list,"div",null,"task-line");
+    const details = append(row,"div");
+    append(details,"strong",task.name);
+    append(details,"small",task.count + " steps" + (task.origins.length ? " · Enter the original URL above for " + task.origins.join(", ") : " · Open your native apps first"));
+    const open = append(row,"button","Open for review","secondary");
+    open.addEventListener("click", action(async () => {
+      const state = await call("taskOpen",{key:task.id,url:element("web-page").value.trim()});
+      window.recordingChanged(state);
+      element("recorder").scrollIntoView();
+    }));
+    const forget = append(row,"button","Forget","secondary");
+    forget.addEventListener("click", action(async () => {
+      if (forget.textContent === "Forget") {
+        forget.textContent = "Confirm removal";
+        return;
+      }
+      showTasks(await call("taskForget",{key:task.id}));
+    }));
+  }
+  element("saved-tasks").hidden = !!(watchState.steps.length || watchState.recording || watchState.running || !tasks.length);
+}
+element("store-task").addEventListener("click", action(async () => {
+  const name = element("task-name").value.trim();
+  if (!name) throw new Error("Name the task before saving.");
+  showTasks(await call("taskSave",{name}));
+  element("store-task").disabled = true;
+  element("store-task").textContent = "Saved";
+}));
 window.recordingChanged(watchState);
 
 setBusy(true);
-refresh().catch((error) => alert(error.message)).finally(() => setBusy(false));
+refresh().then(()=>call("taskList")).then(showTasks).catch((error) => alert(error.message)).finally(() => setBusy(false));

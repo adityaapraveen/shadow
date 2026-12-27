@@ -50,6 +50,7 @@ def observation(data, app):
 
 class WebSession:
     def __init__(self, url, capture):
+        self.bindings = None
         self.url = url
         self.capture = capture
         self.window = Gtk.Window(title="Recording · " + urlsplit(url).netloc)
@@ -59,7 +60,7 @@ class WebSession:
         manager.register_script_message_handler_in_world("observed", WORLD)
         manager.connect("script-message-received::observed", self.observed)
         manager.add_script(Web.UserScript.new_for_world(
-            SCRIPT, Web.UserContentInjectedFrames.TOP_FRAME, Web.UserScriptInjectionTime.START,
+            SCRIPT + ("\nstopCapture();" if capture is None else ""), Web.UserContentInjectedFrames.TOP_FRAME, Web.UserScriptInjectionTime.START,
             WORLD, None, None))
         self.view = Web.WebView(web_context=Web.WebContext.new_ephemeral(), user_content_manager=manager)
         self.view.connect("decide-policy", self.policy)
@@ -123,6 +124,8 @@ class WebSession:
             return
 
     def request(self, operation, args, callback):
+        if operation == "preflight" and self.bindings:
+            args = [*args,self.bindings]
         arguments = ",".join(json.dumps(value) for value in args)
         self.evaluate(f"{operation}({arguments})", callback)
 

@@ -48,8 +48,20 @@
           <small class="privacy">Native apps + up to four Chrome tabs · 2 min max<br>Enter fresh text at replay. Review web clicks and confirm native buttons.</small>
           <label class="ai-option"><input id="local-ai" type="checkbox"> Infer the task on this device</label>
           <small>Shares app names, site host and control labels with local Ollama after recording. No field values.</small>
+          <div id="save-task" hidden>
+            <label for="task-name">Keep this demonstration on this device</label>
+            <div class="task-line">
+              <input type="text" id="task-name" placeholder="Task name" autocomplete="off" maxlength="64">
+              <button class="secondary" id="store-task">Save task</button>
+            </div>
+            <small id="task-note">Saves app identities, page fingerprints, control labels and actions. Inputs and approvals stay out.</small>
+          </div>
           <!-- end-hero -->
         </div>
+        <section id="saved-tasks" hidden>
+          <h2>Saved demonstrations</h2>
+          <div id="task-list"></div>
+        </section>
         <div id="empty-workflows">
           <div class="start enter">
             <h2>Other tools</h2>

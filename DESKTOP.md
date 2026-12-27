@@ -102,3 +102,9 @@ Use non-sensitive tasks only. The site can see interactions and values. The pair
 The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.
 
 In Desktop 0.13 and Chrome extension 0.7, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
+
+## Save a demonstration for another session
+
+After stopping a native or temporary web window recording, review the captured labels, enter a task name and choose **Save task**. Discard releases the current session and leaves the saved copy available under **Saved demonstrations**. To remove it, choose **Forget** and confirm.
+
+To run later, open your native apps and make the same controls visible. For a temporary web window enter the exact original trusted URL above. Select **Open for review**. The page loads only on that explicit request. Review the new targets, enter fresh values and confirm the intended native buttons before replay. A missing or duplicate target requires correcting the open windows or recording again. Avoid saving sensitive labels.
