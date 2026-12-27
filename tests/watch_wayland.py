@@ -44,7 +44,7 @@ if sys.argv[1] == "fixture":
         else:
             Gtk.main_quit()
         return True
-    GLib.io_add_watch(sys.stdin, GLib.IO_IN, command)
+    GLib.io_add_watch(sys.stdin, GLib.IO_IN | GLib.IO_HUP, command)
     Gtk.main()
     sys.exit()
 

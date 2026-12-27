@@ -18,10 +18,16 @@ The desktop AI option starts off. Enabling it sends app names, control labels an
 
 ## Paired Chrome sessions
 
-Only **Pair an existing Chrome tab** starts a local IPv4 listener on a temporary port. Pair through the Shadow extension only. Each additional tab requires you to choose **Add this tab to recording** on that page. No other Chrome tabs are included. A local clipboard manager may retain the copied one-time code. The desktop closes its listener after pairing or recording stop. The connection remains available for approved replay until discard, disconnect or document loss. The extension sends site origin, named control metadata and toggle state. The desktop supplies approved replacement text to the paired page during replay. Paired steps and run bindings are not saved to browser history by Shadow. Sites can save submitted values themselves. Optional local inference includes the site origin and labels.
+Pairing or reopening a Chrome task starts a local IPv4 listener on a temporary port. Pair through the Shadow extension only. Each additional tab requires you to choose **Add this tab to recording** on that page. No other Chrome tabs are included. A local clipboard manager may retain the copied one-time code. The desktop closes its listener after pairing or recording stop. The connection remains available for approved replay until discard, disconnect or document loss. The extension sends site origin, named control metadata and toggle state. The desktop supplies approved replacement text to the paired page during replay. Paired steps and run bindings are not saved to browser history by Shadow. Sites can save submitted values themselves. Optional local inference includes the site origin and labels.
 
 ### Saved demonstrations
 
 Save task retains the chosen name, native executable paths and app names, control roles and labels, toggle states, action order, web origins and address fingerprints under the private workspace. Fingerprints can reveal guessed URLs. Avoid sensitive labels and addresses. Demonstration text, runtime inputs, pairing codes, AI summaries and replay approvals are excluded. Forget removes the selected file, without erasing separate backups.
 
 Chrome pairing in 0.14 also exchanges a page-address fingerprint for exact matching. Reopening a saved Chrome task shares its expected origins and fingerprints with the newly paired extension. Reconnection does not record additional events.
+
+### Automatic opening
+
+**Remember this exact address** stores the full URL in the Chrome profile at pairing time, even if you later discard the demonstration. Use only trusted, nonsensitive addresses. Site permission covers the host across ports. A content script also runs on 127.0.0.1 under /shadow-launch/ to signal the extension. The local profile and each private automatic task file hold a shared profile key. Protect these files like credentials. Chrome may retain opened addresses and the temporary launch page in history.
+
+**Forget** in Desktop removes one recipe. **Forget all automatic addresses** in the disconnected extension popup removes remembered URLs and the profile key, disabling automatic opening for existing tasks. Remove site permissions separately in Chrome's extension settings. Manually pair and save a new copy to enable opening again.

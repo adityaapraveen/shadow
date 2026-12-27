@@ -6,11 +6,13 @@ from pathlib import Path
 import re
 import secrets
 import stat
+import time
 import tempfile
 from urllib.parse import urlsplit
 
 from recorder import Atspi, Step, FIELDS, ROLES, LIMIT, Unavailable, inspect
 from chrometab import ChromeTab
+from gi.repository import Gio, GLib
 from websession import WebStep, WebSession, approved_url
 
 
@@ -32,10 +34,15 @@ def valid_label(value, limit=100):
 
 def validate(plan):
     bad = TaskError("This task is invalid or requires a newer Shadow version.")
-    if (not isinstance(plan, dict) or set(plan) != {"version","name","pages","steps"}
-            or type(plan["version"]) is not int or plan["version"] not in (1,2) or not valid_label(plan["name"], 64)
+    fields = {"version","name","pages","steps"}
+    if isinstance(plan,dict) and plan.get("version") == 3:
+        fields.add("navigationKey")
+        if not isinstance(plan.get("navigationKey"),str) or not re.fullmatch("[a-f0-9]{64}",plan["navigationKey"]):
+            raise bad
+    if (not isinstance(plan, dict) or set(plan) != fields
+            or type(plan["version"]) is not int or plan["version"] not in (1,2,3) or not valid_label(plan["name"], 64)
             or not isinstance(plan["steps"], list) or not 1 <= len(plan["steps"]) <= LIMIT
-            or not isinstance(plan["pages"], list) or len(plan["pages"]) > (4 if plan["version"] == 2 else 1)):
+            or not isinstance(plan["pages"], list) or len(plan["pages"]) > (4 if plan["version"] >= 2 else 1)):
         raise bad
     for page in plan["pages"]:
         if (not isinstance(page, dict) or set(page) != {"origin","digest"}
@@ -56,7 +63,7 @@ def validate(plan):
               or not valid_label(s["exe"],4096) or not s["exe"].startswith("/")
               or type(s["role"]) is not int or s["role"] not in roles.get(s["kind"],())):
             raise bad
-    if plan["version"] == 2 and (not plan["pages"] or
+    if plan["version"] >= 2 and (not plan["pages"] or
             {s["page"] for s in plan["steps"] if "page" in s} != set(range(len(plan["pages"])))):
         raise bad
     return plan
@@ -89,6 +96,10 @@ def describe(rec, name):
             step.read()
             item.update(app=data["app"],role=int(step.identity[2]),exe=executable(step.identity[0]))
         steps.append(item)
+    if slots:
+        keys = {rec.web.keys[i] for i in slots}
+        if len(keys) == 1 and None not in keys:
+            return validate(dict(version=3,navigationKey=keys.pop(),name=name,pages=pages,steps=steps))
     return validate(dict(version=2 if slots else 1,name=name,pages=pages,steps=steps))
 
 
@@ -122,7 +133,9 @@ class Library:
         for file in self.directory.glob("*.json"):
             try:
                 task = self.load(file.stem)
-                result.append(dict(id=file.stem,chrome=task["version"] == 2,name=task["name"],count=len(task["steps"]),
+                result.append(dict(id=file.stem,chrome=task["version"] >= 2,
+                                   automatic=task["version"] == 3,
+                                   apps=sorted({s["app"] for s in task["steps"] if "app" in s}),name=task["name"],count=len(task["steps"]),
                                    origins=[page["origin"] for page in task["pages"]]))
             except (ValueError, OSError, TaskError, RecursionError):
                 continue
@@ -144,7 +157,11 @@ class Library:
         self.path(key).unlink()
 
 
-def resolve_native(steps):
+class MissingControls(TaskError):
+    pass
+
+
+def resolve_native(steps, running=None):
     wanted = {(s["exe"],s["app"],s["role"],s["label"]) for s in steps if "page" not in s}
     if not wanted:
         return {}
@@ -163,6 +180,8 @@ def resolve_native(steps):
         exe = executable(app.get_process_id())
         if not any(k[:2] == (exe,name) for k in wanted):
             continue
+        if running is not None:
+            running.add(exe)
         stack = [app]
         while stack:
             node = stack.pop()
@@ -187,23 +206,33 @@ def resolve_native(steps):
                 raise Unavailable()
             stack.extend(node.get_child_at_index(i) for i in range(count))
     if matches.keys() != wanted:
-        raise TaskError("Open the original native apps with their controls visible, then try again.")
+        raise MissingControls("Open the original native apps with their controls visible, then try again.")
     return matches
 
 
-def restore(rec, plan, url):
-    if rec.steps or rec.running or rec.listener:
-        raise Unavailable()
-    validate(plan)
-    chrome = plan["version"] == 2
-    if plan["pages"] and not chrome:
+def launch_chrome(address):
+    Gio.Subprocess.new(["/usr/bin/google-chrome",address], Gio.SubprocessFlags.NONE)
+
+
+def checked_address(plan, url):
+    if plan["pages"] and plan["version"] == 1:
         if not approved_url(url):
             raise TaskError("Enter the original trusted page URL before opening this task.")
         if not urlsplit(url).path:
             url += "/"
         if fingerprint(url) != plan["pages"][0]["digest"]:
             raise TaskError("The page does not match the saved task.")
-    matches = resolve_native(plan["steps"])
+    return url
+
+
+def restore(rec, plan, url, matches=None, automatic=False):
+    if rec.steps or rec.running or rec.listener:
+        raise Unavailable()
+    validate(plan)
+    chrome = plan["version"] >= 2
+    url = checked_address(plan,url)
+    if matches is None:
+        matches = resolve_native(plan["steps"])
     steps, bindings = [], [[] for _ in plan["pages"]]
     for item in plan["steps"]:
         if "page" in item:
@@ -219,9 +248,84 @@ def restore(rec, plan, url):
     rec.clear()
     if chrome:
         rec.web = ChromeTab(None,lambda:rec.update(rec.snapshot()),plan["pages"],bindings)
+        if automatic and plan["version"] == 3:
+            try:
+                address = rec.web.invitation(plan["navigationKey"])
+                launch_chrome(address)
+            except GLib.Error:
+                rec.clear()
+                raise TaskError("Cannot start Google Chrome. Use manual connection.")
     elif bindings:
         rec.web = WebSession(url,None)
         rec.web.bindings = bindings[0]
         rec.web.window.set_title("Review · " + urlsplit(url).netloc)
     rec.steps = steps
     rec.result = "Loaded " + plan["name"] + ". Check the destinations and supply fresh inputs."
+
+
+def system_launcher(exe):
+    # The task never supplies a command, arguments, or desktop file.
+    candidates = []
+    for path in Path("/usr/share/applications").glob("*.desktop"):
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            app = Gio.DesktopAppInfo.new_from_filename(str(path))
+        except (TypeError, GLib.Error):
+            continue
+        if not app or not app.should_show() or app.get_boolean("Terminal"):
+            continue
+        binary = app.get_executable()
+        if not binary or "/" in binary and not binary.startswith("/"):
+            continue
+        installed = Path("/usr/bin") / binary
+        if installed.is_file() and str(installed.resolve()) == exe:
+            candidates.append(app)
+    if len(candidates) != 1:
+        raise TaskError("No unique system launcher. Open the original app and try again.")
+    return candidates[0]
+
+
+def open_task(rec, plan, url, automatic, done):
+    """Launch once, then poll only for accessibility. No replay effects here."""
+    if rec.listener or rec.running or rec.steps:
+        raise TaskError("Discard the current demonstration first.")
+    validate(plan)
+    if not automatic:
+        restore(rec,plan,url)
+        done(None)
+        return
+    checked_address(plan,url)
+    running = set()
+    try:
+        matches = resolve_native(plan["steps"],running)
+    except MissingControls:
+        missing = sorted({s["exe"] for s in plan["steps"] if "exe" in s} - running)
+        if not missing:
+            raise
+        launchers = [system_launcher(exe) for exe in missing]
+        for app in launchers:
+            if not app.launch([],None):
+                raise TaskError("Could not launch the original application.")
+    else:
+        restore(rec,plan,url,matches,True)
+        done(None)
+        return
+
+    deadline = time.monotonic() + 15
+    def check():
+        try:
+            matches = resolve_native(plan["steps"])
+            restore(rec,plan,url,matches,True)
+        except MissingControls as error:
+            if time.monotonic() < deadline:
+                return True
+            done(str(error))
+        except TaskError as error:
+            done(str(error))
+        except (GLib.Error, Unavailable, OSError, ValueError, AttributeError, TypeError):
+            done("Cannot identify the original controls. Check the opened apps.")
+        else:
+            done(None)
+        return False
+    GLib.timeout_add(350,check)

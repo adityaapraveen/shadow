@@ -382,6 +382,7 @@ async function initialize() {
     showDemonstration(await send("inspect"));
     const {connected,canAdd} = await chrome.runtime.sendMessage({type:"status",tabId:page.tabId});
     field("add-tab").hidden = !canAdd || recordingMode !== "idle";
+    field("forget-pages").hidden = connected || !(await storage.get("navigationKey")).navigationKey;
     field("pair").hidden = connected;
     field("detach").hidden = !connected;
     if (connected) {
@@ -401,13 +402,22 @@ field("detach").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({type:"detach"});
   window.close();
 });
+field("forget-pages").addEventListener("click", handle(async () => {
+  if (await chrome.runtime.sendMessage({type:"forgetPages"})) window.close();
+}));
 async function joinDesktop(type) {
   if (!page || recordingMode !== "idle" || abort) return;
+  const remember = field("reopen").checked;
+  const site = new URL(page.scope.origin);
+  const origins = [site.protocol + "//" + site.hostname + "/*"];
+  if (remember && !await chrome.permissions.request({origins})) {
+    throw new Error("Site access declined. Uncheck automatic opening to pair manually.");
+  }
   const code = field("code").value.trim();
   field("code").value = "";
   const [frame] = await chrome.scripting.executeScript({target:{tabId:page.tabId},func:()=>location.href});
   if (frame.result !== page.scope.origin + page.scope.path) throw new Error("Reopen on the original page without query or fragment.");
-  const paired = await chrome.runtime.sendMessage({type,code,tabId:page.tabId,documentId:frame.documentId,url:frame.result});
+  const paired = await chrome.runtime.sendMessage({type,code,remember,tabId:page.tabId,documentId:frame.documentId,url:frame.result});
   if (!paired) throw new Error("Pairing failed. Check the current desktop code and page.");
   window.close();
 }

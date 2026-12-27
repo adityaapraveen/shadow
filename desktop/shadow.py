@@ -26,13 +26,14 @@ DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR))
 from recorder import Recorder, Unavailable
 from intent import infer
-from tasks import Library, TaskError, describe, restore
+from tasks import Library, TaskError, describe, open_task
 from websession import approved_url
 
 
 class Shadow(Gtk.Application):
     def __init__(self, backend, data_dir=None, application_id="org.shadow.Desktop"):
         super().__init__(application_id=application_id)
+        self.opening = False
         self.inference = None
         self.recorder = Recorder(self.update_recording)
         self.backend = backend
@@ -122,6 +123,9 @@ class Shadow(Gtk.Application):
         except (TypeError, ValueError, KeyError):
             return
 
+        if self.opening:
+            self.reply(key, {"error":"Waiting for the original apps to open."})
+            return
         if operation in {"taskList", "taskSave", "taskOpen", "taskForget"}:
             try:
                 rec = self.recorder
@@ -132,13 +136,19 @@ class Shadow(Gtk.Application):
                 elif operation == "taskForget":
                     self.library.forget(message.get("key"))
                 elif operation == "taskOpen":
-                    restore(rec,self.library.load(message.get("key")),message.get("url",""))
-                    self.reply(key, {"value":rec.snapshot()})
+                    def opened(error):
+                        self.opening = False
+                        self.reply(key, {"error":error} if error else {"value":rec.snapshot()})
+                    self.opening = True
+                    open_task(rec,self.library.load(message.get("key")),message.get("url",""),
+                              message.get("automatic") is True,opened)
                     return
                 self.reply(key, {"value":self.library.items()})
             except TaskError as error:
+                self.opening = False
                 self.reply(key, {"error":str(error)})
             except (GLib.Error, Unavailable, OSError, ValueError, RecursionError, AttributeError, TypeError):
+                self.opening = False
                 self.reply(key, {"error":"Could not access the private task or match its controls. Check the original apps."})
             return
 

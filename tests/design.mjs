@@ -20,7 +20,11 @@ try {
         window.webkit={messageHandlers:{shadow:{postMessage(raw){
           const {id,op,inputs,rows}=JSON.parse(raw);
           if(op==="watchReplay") window.testBindings=rows || inputs;
-          const value=op==="watchReplay"?{recording:false,running:true,steps:[]}:op==="watch"?{recording:true,steps:[]}:
+          if(op==="taskOpen") window.openRequest=JSON.parse(raw);
+          const value=op==="taskList"?[{name:"Prepare drawings",id:"sample",count:3,chrome:true,automatic:true,
+            apps:["Canvas"],origins:["https://example.org","https://example.org"]}]:
+            op==="taskOpen"?{steps:[{app:"Canvas",kind:"toggle",label:"Show grid"}],pairing:"Opening Chrome tabs"}:
+            op==="watchReplay"?{recording:false,running:true,steps:[]}:op==="watch"?{recording:true,steps:[]}:
             op==="watchStop"?{recording:false,steps:[{app:"Canvas",label:"Show grid",checked:true},{app:"Editor",label:"Snap to grid",checked:true}]}:
             op==="list"?{workflows:[],runs:[],media:[]}:{source:"weekly-report.txt",folder:"/tmp/practice"};
           queueMicrotask(()=>window.shadowReply(id,{value}));
@@ -74,6 +78,11 @@ try {
         await page.screenshot({path:"dist/design/practice-"+width+".png",fullPage:true});
       }
       if(target==="desktop"){
+        await page.getByRole("button",{name:"Open and review"}).click();
+        assert.equal(await page.evaluate(()=>window.openRequest.automatic),true);
+        assert.equal(await page.isDisabled("#watch"),true);
+        assert.equal(await page.isVisible("#pair-help"),false);
+        await page.evaluate(()=>window.recordingChanged({steps:[]}));
         await page.click("#watch");
         await page.click("#watch");
         await page.locator("#watch-summary").waitFor();

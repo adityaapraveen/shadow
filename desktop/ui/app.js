@@ -623,20 +623,31 @@ function showTasks(tasks) {
     const row = append(list,"div",null,"task-line");
     const details = append(row,"div");
     append(details,"strong",task.name);
-    append(details,"small",task.count + " steps" + (task.origins.length ? (task.chrome ? " · Reconnect Chrome in order · " : " · Enter the original URL above for ") + task.origins.join(", ") : " · Open your native apps first"));
-    const open = append(row,"button","Open for review","secondary");
-    open.addEventListener("click", action(async () => {
-      if (!task.chrome && task.origins.length && element("chrome-tab").checked) {
-        element("chrome-tab").click();
-        element("web-page").focus();
-        throw new Error("Enter the original web page address and open the task again.");
+    const destinations = [...(task.apps || []), ...task.origins];
+    const hint = task.chrome ? (task.automatic ? "Reopens saved tabs" : "Reconnect Chrome in order") :
+      task.origins.length ? "Enter the original URL above" : "Opens missing apps";
+    append(details,"small",[task.count + " steps",hint,...destinations].join(" · "));
+    const label = task.automatic || task.apps?.length ? "Open and review" : "Open for review";
+    const open = append(row,"button",label,"secondary");
+    const load = automatic => action(async () => {
+      open.textContent = "Opening…";
+      try {
+        if (!task.chrome && task.origins.length && element("chrome-tab").checked) {
+          element("chrome-tab").click();
+          element("web-page").focus();
+          throw new Error("Enter the original web page address and open the task again.");
+        }
+        const state = await call("taskOpen",{key:task.id,automatic,url:element("web-page").value.trim()});
+        element("chrome-tab").checked = !!task.chrome;
+        element("chrome-tab").dispatchEvent(new Event("change"));
+        window.recordingChanged(state);
+        element("recorder").scrollIntoView();
+      } finally {
+        open.textContent = label;
       }
-      const state = await call("taskOpen",{key:task.id,url:element("web-page").value.trim()});
-      element("chrome-tab").checked = !!task.chrome;
-      element("chrome-tab").dispatchEvent(new Event("change"));
-      window.recordingChanged(state);
-      element("recorder").scrollIntoView();
-    }));
+    });
+    open.addEventListener("click",load(true));
+    if (task.automatic) append(row,"button","Connect manually","secondary").addEventListener("click",load(false));
     const forget = append(row,"button","Forget","secondary");
     forget.addEventListener("click", action(async () => {
       if (forget.textContent === "Forget") {
