@@ -8,10 +8,11 @@ import time
 
 sys.path.insert(0, str(Path("dist/desktop").resolve()))
 from recorder import Recorder, GLib
+from tasks import Library, describe, restore
 
 
 def wait(predicate):
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 18
     while not predicate():
         if time.monotonic() > deadline:
             raise TimeoutError("Waiting for desktop fixture")
@@ -53,6 +54,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert [s.kind for s in rec.steps] == ["toggle"] + ["fill","press"]*len(values) + ["toggle"]
         assert "Teaching-only secret" not in json.dumps(rec.snapshot())
         if count == 1:
+            library = Library(tmp)
+            ident = library.save(describe(rec,"Paired task"))
+            assert "Teaching-only secret" not in library.path(ident).read_text()
+            rec.clear()
+            rec = Recorder(lambda _:None)
+            restore(rec,Library(tmp).load(ident),"")
+            assert rec.snapshot()["pairing"] and not rec.listener
+            print(rec.web.code,flush=True)
+            wait(lambda: not rec.web.waiting)
+            assert not rec.journal and not rec.running and len(rec.steps) == 6
             rec.replay(rows=[{"1":"First","3":"Second"},values])
         else:
             rec.replay(values)

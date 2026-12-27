@@ -4,6 +4,7 @@ const maxTabs = 4;
 
 function session(socket, first, proof, reply) {
   const tabs = [];
+  let expected;
   let heartbeat, pending, joining = false, recording = true, ready = false;
   const timeout = setTimeout(close, 5000);
 
@@ -26,7 +27,7 @@ function session(socket, first, proof, reply) {
 
   function receive(slot, data) {
     if (data.step) {
-      if (recording) send({slot,step:data.step});
+      if (recording && !expected) send({slot,step:data.step});
       return;
     }
     if (!pending || data.serial !== pending.serial || !pending.waiting.delete(slot)) return;
@@ -38,7 +39,7 @@ function session(socket, first, proof, reply) {
   }
 
   function canAdd(id) {
-    return current?.close === close && recording && !joining && tabs.length < maxTabs &&
+    return current?.close === close && recording && !joining && tabs.length < (expected?.length || maxTabs) &&
       !tabs.some(tab => tab.id === id);
   }
 
@@ -49,18 +50,21 @@ function session(socket, first, proof, reply) {
       const url = new URL(message.url);
       if (url.search || url.hash || url.username || url.password ||
           !(url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "127.0.0.1"))) return false;
+      const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(url.href));
+      const digest = Array.from(new Uint8Array(bytes), b=>b.toString(16).padStart(2,"0")).join("");
+      if (expected && expected[tabs.length]?.digest !== digest) return false;
       const [frame] = await chrome.scripting.executeScript({
         target:{tabId:message.tabId,documentIds:[message.documentId]}, files:["page.js"],
       });
       if (!recording || current?.close !== close || frame.documentId !== message.documentId ||
           frame.result !== message.url) return false;
       const slot = tabs.length;
-      const port = chrome.tabs.connect(message.tabId, {documentId:frame.documentId,name:"shadow-desktop"});
+      const port = chrome.tabs.connect(message.tabId, {documentId:frame.documentId,name:expected ? "shadow-restore" : "shadow-desktop"});
       tabs.push({port,id:message.tabId});
       port.onDisconnect.addListener(close);
       port.onMessage.addListener(payload => receive(slot,payload));
-      send({slot,origin:url.origin});
-      chrome.action.setBadgeText({tabId:message.tabId,text:"REC"+(slot+1)}).catch(close);
+      send({slot,origin:url.origin,digest});
+      chrome.action.setBadgeText({tabId:message.tabId,text:(expected ? "" : "REC")+(slot+1)}).catch(close);
       return true;
     } finally {
       joining = false;
@@ -85,6 +89,7 @@ function session(socket, first, proof, reply) {
     tabs.forEach(({port},slot) => {
       const local = operation === "preflight" ?
         [args[0].filter(([index])=>index===slot).map(([,id])=>id)] : [];
+      if (operation === "preflight" && expected) local.push(args[1][slot]);
       port.postMessage({operation,serial,args:local});
     });
   }
@@ -95,7 +100,8 @@ function session(socket, first, proof, reply) {
     try {
       const data = JSON.parse(event.data);
       if (ready) return dispatch(data);
-      if (data.proof !== proof || data.protocol !== 2 || !await add(first)) return close();
+      expected = data.expected;
+      if (data.proof !== proof || data.protocol !== 3 || !await add(first)) return close();
       heartbeat = setInterval(()=>send({}), 20000);
       clearTimeout(timeout);
       ready = true;
@@ -129,6 +135,6 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (+port < 1024 || +port > 65535) { reply(false); return; }
   const socket = new WebSocket("ws://127.0.0.1:" + port + "/pair");
   session(socket,message,proof,reply);
-  socket.onopen = () => socket.send(JSON.stringify({client,protocol:2}));
+  socket.onopen = () => socket.send(JSON.stringify({client,protocol:3}));
   return true;
 });

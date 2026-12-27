@@ -23,3 +23,5 @@ Only **Pair an existing Chrome tab** starts a local IPv4 listener on a temporary
 ### Saved demonstrations
 
 Save task retains the chosen name, native executable paths and app names, control roles and labels, toggle states, action order, web origins and address fingerprints under the private workspace. Fingerprints can reveal guessed URLs. Avoid sensitive labels and addresses. Demonstration text, runtime inputs, pairing codes, AI summaries and replay approvals are excluded. Forget removes the selected file, without erasing separate backups.
+
+Chrome pairing in 0.14 also exchanges a page-address fingerprint for exact matching. Reopening a saved Chrome task shares its expected origins and fingerprints with the newly paired extension. Reconnection does not record additional events.

@@ -102,7 +102,13 @@ class Recorder:
 
     def snapshot(self):
         tab = self.web if isinstance(self.web, ChromeTab) else None
-        return dict(pairCode=tab.code if tab else "", chromeHost=tab.host if tab and tab.peer else "",
+        pairing = ""
+        if tab and tab.waiting:
+            if not tab.code and not tab.peer:
+                pairing = "Pairing ended. Discard and reopen the saved task."
+            elif len(tab.pages) < len(tab.expected):
+                pairing = f"Reconnect tab {len(tab.pages)+1} of {len(tab.expected)} · " + tab.expected[len(tab.pages)]["origin"]
+        return dict(pairing=pairing,pairCode=tab.code if tab else "", chromeHost=tab.host if tab and tab.peer else "",
                     completed=self.completed, total=self.total,
                     recording=bool(self.listener), running=self.running, skipped=self.skipped,
                     steps=[step.public() for step in self.steps], result=self.result)
