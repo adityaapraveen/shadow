@@ -14,9 +14,10 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 sys.path.insert(0, str(Path(sys.argv[1]).resolve().parent))
-from recorder import Recorder, Unavailable
+from recorder import Recorder, Unavailable, Atspi
 from websession import approved_url
 from intent import infer
+from tasks import Library, TaskError, describe, restore
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -68,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     players = [subprocess.Popen([sys.executable, str(Path(__file__).with_name("watch_wayland.py")),
                "fixture", name, label, str(Path(tmp)/name)], stdin=subprocess.PIPE, text=True)
-               for name, label in [("Canvas", "Show grid"), ("Editor", "Snap to grid")]]
+               for name, label in [("UnifiedCanvas", "Show grid"), ("UnifiedEditor", "Snap to grid")]]
     rec = Recorder(lambda _: None)
     capture = rec.changed
     rec.changed = lambda event,*_: capture(event) if event.source.get_process_id() in [p.pid for p in players] else None
@@ -103,8 +104,42 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Fixture)
         native(0)
         native(1)
         def both(value):
-            return all((Path(tmp)/name).read_text() == str(value) for name in ("Canvas","Editor"))
+            return all((Path(tmp)/name).read_text() == str(value) for name in ("UnifiedCanvas","UnifiedEditor"))
         wait(lambda: both(False))
+        library = Library(tmp)
+        address = rec.web.url
+        key_id = library.save(describe(rec,"Drawing"))
+        saved = library.path(key_id).read_text()
+        assert '"ab"' not in saved and address not in saved
+        rec.clear()
+        rec = Recorder(lambda _:None)
+        plan = Library(tmp).load(key_id)
+        try:
+            restore(rec,plan,address+"other")
+            raise AssertionError("wrong address accepted")
+        except TaskError:
+            assert not rec.steps and not rec.web
+        restore(rec,plan,address)
+        wait(lambda: rec.web.committed and not rec.web.view.is_loading())
+        assert both(False) and not rec.journal and rec.snapshot()["steps"] == steps
+        duplicate = subprocess.Popen([sys.executable, str(Path(__file__).with_name("watch_wayland.py")),
+                                      "fixture","UnifiedCanvas","Show grid",str(Path(tmp)/"duplicate")],
+                                     stdin=subprocess.PIPE,text=True)
+        try:
+            desktop = Atspi.get_desktop(0)
+            wait(lambda: any(desktop.get_child_at_index(i).get_process_id() == duplicate.pid
+                             for i in range(desktop.get_child_count())))
+            try:
+                restore(Recorder(lambda _:None),plan,address)
+                raise AssertionError("duplicate native control was accepted")
+            except TaskError as error:
+                assert "Multiple" in str(error)
+        finally:
+            duplicate.terminate()
+            duplicate.wait()
+        library.forget(key_id)
+        assert library.items() == []
+        print("Reopened a saved native and WebKit task without effects",flush=True)
         for invalid in ([{"1":"valid"},{}], [{"1":"a"}]*101, [{"1":"x"},{"1":" "}]):
             try:
                 rec.replay(rows=invalid)

@@ -75,7 +75,28 @@
     item.node = node;
     return item;
   }
-  const preflight = ids => ids.every(id => !!resolve(id));
+  function bindSaved(items) {
+    active = false;
+    if (!scoped() || !Array.isArray(items) || items.length > 32) return false;
+    const controls = document.querySelectorAll("input,button");
+    if (controls.length > 2000) return false;
+    const available = new Map();
+    for (const node of controls) {
+      const info = describe(node);
+      if (!info) continue;
+      const key = JSON.stringify([info.kind,info.label]);
+      available.set(key,available.has(key) ? null : node);
+    }
+    const resolved = [];
+    for (const item of items) {
+      const node = available.get(JSON.stringify([item.kind,item.label]));
+      if (!node) return false;
+      resolved.push({...item,node,anchor:anchorFor(node,item.kind)});
+    }
+    targets.splice(0,targets.length,...resolved);
+    return true;
+  }
+  const preflight = (ids,items) => (!items || bindSaved(items)) && ids.every(id => !!resolve(id));
   const applyStep = (id,value) => {
     const item = resolve(id);
     if (!item) return "failed";

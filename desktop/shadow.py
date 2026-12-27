@@ -26,6 +26,7 @@ DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR))
 from recorder import Recorder, Unavailable
 from intent import infer
+from tasks import Library, TaskError, describe, restore
 from websession import approved_url
 
 
@@ -36,6 +37,7 @@ class Shadow(Gtk.Application):
         self.recorder = Recorder(self.update_recording)
         self.backend = backend
         self.data_dir = data_dir
+        self.library = Library(data_dir or Path(GLib.get_user_data_dir()) / "shadow")
         self.window = None
         self.view = None
         self.dialog = None
@@ -118,6 +120,26 @@ class Shadow(Gtk.Application):
             if type(key) is not int or not isinstance(operation, str):
                 return
         except (TypeError, ValueError, KeyError):
+            return
+
+        if operation in {"taskList", "taskSave", "taskOpen", "taskForget"}:
+            try:
+                rec = self.recorder
+                if rec.listener or rec.running or self.process or self.dialog:
+                    raise TaskError("Finish the current operation first.")
+                if operation == "taskSave":
+                    self.library.save(describe(rec,message.get("name")))
+                elif operation == "taskForget":
+                    self.library.forget(message.get("key"))
+                elif operation == "taskOpen":
+                    restore(rec,self.library.load(message.get("key")),message.get("url",""))
+                    self.reply(key, {"value":rec.snapshot()})
+                    return
+                self.reply(key, {"value":self.library.items()})
+            except TaskError as error:
+                self.reply(key, {"error":str(error)})
+            except (GLib.Error, Unavailable, OSError, ValueError, RecursionError, AttributeError, TypeError):
+                self.reply(key, {"error":"Could not access the private task or match its controls. Check the original apps."})
             return
 
         if operation == "explain":

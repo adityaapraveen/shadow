@@ -131,3 +131,7 @@ The WebKit test replaces the text input during an input event, rejects duplicate
 ## Packaged batch exercise
 
 With the packaged 0.13 UI and Chrome 0.7, one six-step demonstration ran on three rows across GTK and two live HTTPS Drawing desk tabs. Verified both final titles, three completed rows, six dispatched button actions and refusal after tab closure. The practice page includes example inputs and a per-page counter.
+
+## Saved desktop demonstrations
+
+Tested explicit native save, discard, open for review, fresh inputs and batch replay via the WebKit shell. The mixed GTK and temporary web test opens a saved plan in a fresh recorder, rejects a changed URL and duplicate native controls, and removes the task. Run tests/tasks_test.py with system Python for validation and file permissions.

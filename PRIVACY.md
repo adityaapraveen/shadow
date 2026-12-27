@@ -19,3 +19,7 @@ The desktop AI option starts off. Enabling it sends app names, control labels an
 ## Paired Chrome sessions
 
 Only **Pair an existing Chrome tab** starts a local IPv4 listener on a temporary port. Pair through the Shadow extension only. Each additional tab requires you to choose **Add this tab to recording** on that page. No other Chrome tabs are included. A local clipboard manager may retain the copied one-time code. The desktop closes its listener after pairing or recording stop. The connection remains available for approved replay until discard, disconnect or document loss. The extension sends site origin, named control metadata and toggle state. The desktop supplies approved replacement text to the paired page during replay. Paired steps and run bindings are not saved to browser history by Shadow. Sites can save submitted values themselves. Optional local inference includes the site origin and labels.
+
+### Saved demonstrations
+
+Save task retains the chosen name, native executable paths and app names, control roles and labels, toggle states, action order, web origins and address fingerprints under the private workspace. Fingerprints can reveal guessed URLs. Avoid sensitive labels and addresses. Demonstration text, runtime inputs, pairing codes, AI summaries and replay approvals are excluded. Forget removes the selected file, without erasing separate backups.

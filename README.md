@@ -8,6 +8,8 @@ Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair 
 
 ## Record a demonstration
 
+Choose **Save task** after review to reuse native and temporary web demonstrations across sessions. [Reopening a task](DESKTOP.md#save-a-demonstration-for-another-session) requires fresh inputs and approval.
+
 For repetitive work, teach one item and choose **Run for multiple rows**. Paste a spreadsheet range and review the destinations before approving the batch. See [batch limits and safeguards](DESKTOP.md#run-a-demonstration-for-many-rows).
 
 Try the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in the desktop URL field. Record a native edit, enter a drawing title and click Preview. Choose **Reuse** on replay to share a fresh value with the web page.

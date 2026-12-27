@@ -82,6 +82,9 @@ with tempfile.TemporaryDirectory() as tmp:
         ("empty", "q('#watch-status').textContent.includes('Nothing will replay')", "watch", None),
         ("edit", "q('#watch').textContent.includes('Stop recording')", None, lambda:change(0,"edit")),
         ("review edits", "q('#watch-steps').textContent.includes('Title')", "watch", None),
+        ("save task", "q('[data-fill]') && !q('#save-task').hidden", None, None),
+        ("saved", "q('#store-task').textContent==='Saved'", "discard", None),
+        ("open saved", "q('#task-list button') && !q('#saved-tasks').hidden", None, None),
         ("fill", "q('[data-fill]') && !document.body.textContent.includes('example-title') && !document.body.textContent.includes('synthetic-password')", None, None),
         ("verify edit", "q('#watch-status').textContent.includes('Changed 1')", None, None),
         ("batch", "q('[data-fill]') && !q('#batch').hidden", None, None),
@@ -128,6 +131,10 @@ with tempfile.TemporaryDirectory() as tmp:
             action=f"q('#{button}').click();" if button else ""
             if steps[index][0] == "start" and os.getenv("SHADOW_TEST_AI"):
                 action = "q('#local-ai').click();" + action
+            if steps[index][0] == "save task":
+                action = "q('#task-name').value='Canvas practice';q('#store-task').click();"
+            if steps[index][0] == "open saved":
+                action = "q('#task-list button').click();"
             if steps[index][0] == "fill":
                 action = "q('[data-fill]').value='replacement';if(q('[data-click]'))q('[data-click]').click();q('#watch').click();"
             if steps[index][0] == "batch":
