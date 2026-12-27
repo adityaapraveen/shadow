@@ -35,7 +35,7 @@ try {
       await page.screenshot({path:"dist/design/"+target+"-"+width+".png",fullPage:true});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('button,a')].filter(x=>x.offsetWidth).every(x=>x.getBoundingClientRect().right<=innerWidth+1)),true);
       if(target==="site"){
-        assert.match(await page.getByRole("link",{name:"Chrome extension",exact:true}).getAttribute("href"), /v0\.14\.0-preview\.1\/shadow-chromium\.zip$/);
+        assert.match(await page.getByRole("link",{name:"Chrome extension",exact:true}).getAttribute("href"), /v0\.15\.0-preview\.1\/shadow-chromium\.zip$/);
         await page.click("#try-run");
         const switches = page.getByRole("switch");
         await switches.first().click();
@@ -60,7 +60,7 @@ try {
         await page.click("a[href='#workflows']");
         await page.getByText("Play or pause VLC",{exact:true}).click();
         assert.equal(await page.locator("details[open] summary").textContent(),"Play or pause VLC");
-        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.14\.0_amd64\.deb$/);
+        assert.match(await page.locator(".pitch a.primary").getAttribute("href"), /shadow_0\.15\.0_amd64\.deb$/);
       }
       if(target==="site"){
         await page.goto(new URL("practice.html",page.url()).href);
