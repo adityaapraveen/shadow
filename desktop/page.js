@@ -132,9 +132,9 @@
     channel?.disconnect();
   }
   function connect(port) {
-    if (port.name !== "shadow-desktop" || channel || !scoped()) return;
+    if (!["shadow-desktop","shadow-restore"].includes(port.name) || channel || !scoped()) return;
     channel = port;
-    active = true;
+    active = port.name === "shadow-desktop";
     channel.onDisconnect.addListener(release);
     channel.onMessage.addListener(({operation,args,serial}) => {
       let status = "failed";

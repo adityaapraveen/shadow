@@ -319,6 +319,24 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
           await second.locator("#title").fill("Other title " + i);
           await second.locator("#draft").click();
         }
+        if (mode === "close") {
+          const reconnect = await next("new task code");
+          await page.bringToFront();
+          const fresh = await openPanel(root,page,extension);
+          await fresh.set("#code",reconnect);
+          await fresh.click("#join").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
+          const wrong = await context.newPage();
+          await wrong.goto(lab.origin + "/different");
+          await wrong.bringToFront();
+          const badPanel = await openPanel(root,wrong,extension);
+          await badPanel.click("#add-tab");
+          await until(async ()=>(await badPanel.text("#message")).includes("Pairing failed"),"reject wrong saved URL");
+          await badPanel.close();
+          await wrong.close();
+          await extra[0].bringToFront();
+          const reattach = await openPanel(root,extra[0],extension);
+          await reattach.click("#add-tab").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
+        }
         if (mode === "limit") {
           const fifth = await context.newPage();
           await fifth.goto(lab.origin);

@@ -105,6 +105,12 @@ In Desktop 0.13 and Chrome extension 0.7, a trusted page can redraw a text field
 
 ## Save a demonstration for another session
 
-After stopping a native or temporary web window recording, review the captured labels, enter a task name and choose **Save task**. Discard releases the current session and leaves the saved copy available under **Saved demonstrations**. To remove it, choose **Forget** and confirm.
+After stopping a native, temporary web window or paired Chrome recording, review the captured labels, enter a task name and choose **Save task**. Discard releases the current session and leaves the saved copy available under **Saved demonstrations**. To remove it, choose **Forget** and confirm.
 
 To run later, open your native apps and make the same controls visible. For a temporary web window enter the exact original trusted URL above. Select **Open for review**. The page loads only on that explicit request. Review the new targets, enter fresh values and confirm the intended native buttons before replay. A missing or duplicate target requires correcting the open windows or recording again. Avoid saving sensitive labels.
+
+### Reopen a paired Chrome task
+
+Use Desktop 0.14 with extension 0.8. After **Open for review**, reconnect the first participating page with the new code. On each remaining page, use **Add this tab to recording** in the saved order. The two-minute reconnect window does not start native capture. Use the exact original addresses. Tabs with identical addresses can still contain different records, so check the numbered badges and the current account before approval. If the first pairing fails, discard and reopen the task for a new code.
+
+Shadow resolves named controls on the fresh pages. Duplicate or missing targets stop preflight. Saved tasks do not retain login sessions, field values, shared-input selections or previous approvals.

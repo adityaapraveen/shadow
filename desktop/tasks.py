@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 from recorder import Atspi, Step, FIELDS, ROLES, LIMIT, Unavailable, inspect
+from chrometab import ChromeTab
 from websession import WebStep, WebSession, approved_url
 
 
@@ -32,9 +33,9 @@ def valid_label(value, limit=100):
 def validate(plan):
     bad = TaskError("This task is invalid or requires a newer Shadow version.")
     if (not isinstance(plan, dict) or set(plan) != {"version","name","pages","steps"}
-            or plan["version"] != 1 or not valid_label(plan["name"], 64)
+            or type(plan["version"]) is not int or plan["version"] not in (1,2) or not valid_label(plan["name"], 64)
             or not isinstance(plan["steps"], list) or not 1 <= len(plan["steps"]) <= LIMIT
-            or not isinstance(plan["pages"], list) or len(plan["pages"]) > 1):
+            or not isinstance(plan["pages"], list) or len(plan["pages"]) > (4 if plan["version"] == 2 else 1)):
         raise bad
     for page in plan["pages"]:
         if (not isinstance(page, dict) or set(page) != {"origin","digest"}
@@ -55,6 +56,9 @@ def validate(plan):
               or not valid_label(s["exe"],4096) or not s["exe"].startswith("/")
               or type(s["role"]) is not int or s["role"] not in roles.get(s["kind"],())):
             raise bad
+    if plan["version"] == 2 and (not plan["pages"] or
+            {s["page"] for s in plan["steps"] if "page" in s} != set(range(len(plan["pages"])))):
+        raise bad
     return plan
 
 
@@ -62,12 +66,20 @@ def describe(rec, name):
     if rec.listener or rec.running or not rec.steps:
         raise TaskError("Stop a demonstration before saving.")
     pages, steps = [], []
+    chrome = isinstance(rec.web,ChromeTab)
+    slots = sorted({s.node[0] for s in rec.steps if isinstance(s,WebStep) and chrome})
+    if slots:
+        if rec.web.waiting:
+            raise TaskError("Reconnect all saved tabs first.")
+        pages = [rec.web.pages[i] for i in slots]
     for step in rec.steps:
         data = step.public()
         item = {key:data[key] for key in ("kind","label","checked")}
         if isinstance(step, WebStep):
-            if not isinstance(rec.web, WebSession):
-                raise TaskError("Save a native or temporary web window task.")
+            if chrome:
+                item["page"] = slots.index(step.node[0])
+                steps.append(item)
+                continue
             if not pages:
                 url = rec.web.url
                 parsed = urlsplit(url)
@@ -77,7 +89,7 @@ def describe(rec, name):
             step.read()
             item.update(app=data["app"],role=int(step.identity[2]),exe=executable(step.identity[0]))
         steps.append(item)
-    return validate(dict(version=1,name=name,pages=pages,steps=steps))
+    return validate(dict(version=2 if slots else 1,name=name,pages=pages,steps=steps))
 
 
 class Library:
@@ -110,7 +122,7 @@ class Library:
         for file in self.directory.glob("*.json"):
             try:
                 task = self.load(file.stem)
-                result.append(dict(id=file.stem,name=task["name"],count=len(task["steps"]),
+                result.append(dict(id=file.stem,chrome=task["version"] == 2,name=task["name"],count=len(task["steps"]),
                                    origins=[page["origin"] for page in task["pages"]]))
             except (ValueError, OSError, TaskError, RecursionError):
                 continue
@@ -183,7 +195,8 @@ def restore(rec, plan, url):
     if rec.steps or rec.running or rec.listener:
         raise Unavailable()
     validate(plan)
-    if plan["pages"]:
+    chrome = plan["version"] == 2
+    if plan["pages"] and not chrome:
         if not approved_url(url):
             raise TaskError("Enter the original trusted page URL before opening this task.")
         if not urlsplit(url).path:
@@ -191,19 +204,24 @@ def restore(rec, plan, url):
         if fingerprint(url) != plan["pages"][0]["digest"]:
             raise TaskError("The page does not match the saved task.")
     matches = resolve_native(plan["steps"])
-    steps, bindings = [], []
+    steps, bindings = [], [[] for _ in plan["pages"]]
     for item in plan["steps"]:
         if "page" in item:
-            index = len(bindings)
-            steps.append(WebStep(index, "Web · "+urlsplit(url).netloc, item["kind"],item["label"],item["checked"]))
-            bindings.append({key:item[key] for key in ("kind","label","checked")})
+            slot = item["page"]
+            index = len(bindings[slot])
+            target = (slot,index) if chrome else index
+            app = f"Chrome {slot+1} · " + plan["pages"][slot]["origin"] if chrome else "Web · "+urlsplit(url).netloc
+            steps.append(WebStep(target, app, item["kind"],item["label"],item["checked"]))
+            bindings[slot].append({key:item[key] for key in ("kind","label","checked")})
         else:
             key = (item["exe"],item["app"],item["role"],item["label"])
             steps.append(Step(*matches[key],item["checked"],item["kind"]))
     rec.clear()
-    if bindings:
+    if chrome:
+        rec.web = ChromeTab(None,lambda:rec.update(rec.snapshot()),plan["pages"],bindings)
+    elif bindings:
         rec.web = WebSession(url,None)
-        rec.web.bindings = bindings
+        rec.web.bindings = bindings[0]
         rec.web.window.set_title("Review · " + urlsplit(url).netloc)
     rec.steps = steps
     rec.result = "Loaded " + plan["name"] + ". Check the destinations and supply fresh inputs."

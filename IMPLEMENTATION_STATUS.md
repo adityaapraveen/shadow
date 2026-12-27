@@ -135,3 +135,7 @@ With the packaged 0.13 UI and Chrome 0.7, one six-step demonstration ran on thre
 ## Saved desktop demonstrations
 
 Tested explicit native save, discard, open for review, fresh inputs and batch replay via the WebKit shell. The mixed GTK and temporary web test opens a saved plan in a fresh recorder, rejects a changed URL and duplicate native controls, and removes the task. Run tests/tasks_test.py with system Python for validation and file permissions.
+
+## 0.14 Chrome reconnection
+
+The paired Chrome suite saves a mixed task, clears the recorder, restores into a new recorder, pairs each tab again and replays two rows. A different path is rejected before the second tab joins. No automatic reconnection or cross-document navigation during a run.

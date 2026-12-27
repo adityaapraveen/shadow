@@ -11,11 +11,15 @@ from websession import approved_url, observation
 
 
 class ChromeTab:
-    def __init__(self, capture, update):
+    def __init__(self, capture, update, expected=None, bindings=None):
         self.capture = capture
         self.update = update
         self.peer = None
         self.origins = []
+        self.pages = []
+        self.expected = expected
+        self.bindings = bindings
+        self.deadline = None
         self.pending = None
         self.serial = 0
         self.server = Soup.Server()
@@ -25,6 +29,20 @@ class ChromeTab:
         self.client = secrets.token_urlsafe(16)
         self.proof = secrets.token_urlsafe(16)
         self.code = f"{port}.{self.client}.{self.proof}"
+
+        if expected:
+            self.deadline = GLib.timeout_add_seconds(120,self.expire_pairing)
+
+    @property
+    def waiting(self):
+        return bool(self.expected and (not self.peer or self.pages != self.expected))
+
+    def expire_pairing(self):
+        self.deadline = None
+        if self.waiting:
+            self.close()
+            self.update()
+        return False
 
     @property
     def host(self):
@@ -46,26 +64,35 @@ class ChromeTab:
         return False
 
     def message(self, peer, kind, payload):
+        if peer.get_state() != Soup.WebsocketState.OPEN:
+            return
         try:
             data = json.loads(payload.get_data())
             if not isinstance(data, dict) or kind != Soup.WebsocketDataType.TEXT:
                 raise ValueError()
             if peer != self.peer:
-                if data.get("protocol") != 2 or not self.code or not secrets.compare_digest(self.client, data["client"]):
+                if data.get("protocol") != 3 or not self.code or not secrets.compare_digest(self.client, data["client"]):
                     raise ValueError()
                 self.peer = peer
                 self.code = self.client = ""
-                peer.send_text(json.dumps({"proof": self.proof, "protocol": 2}))
+                peer.send_text(json.dumps({"proof": self.proof, "protocol": 3, "expected": self.expected}))
                 self.proof = ""
                 self.server.disconnect()
                 return
             slot = data.get("slot")
-            if "origin" in data and self.capture:
+            if "origin" in data and (self.capture or self.expected):
                 if type(slot) is not int or slot != len(self.origins) or slot >= 4:
                     raise ValueError()
                 origin = data["origin"]
                 if not approved_url(origin) or urlsplit(origin).path:
                     raise ValueError()
+                digest = data.get("digest")
+                if not isinstance(digest,str) or not re.fullmatch("[0-9a-f]{64}",digest):
+                    raise ValueError()
+                page = dict(origin=origin,digest=digest)
+                if self.expected and (slot >= len(self.expected) or page != self.expected[slot]):
+                    raise ValueError()
+                self.pages.append(page)
                 self.origins.append(origin)
                 self.update()
             elif "step" in data and self.capture:
@@ -79,7 +106,8 @@ class ChromeTab:
                 callback, self.pending = self.pending, None
                 callback(data.get("status"))
         except (ValueError, KeyError, TypeError, RecursionError):
-            peer.close(1008, "Rejected")
+            if peer.get_state() == Soup.WebsocketState.OPEN:
+                peer.close(1008, "Rejected")
 
     def disconnected(self, peer):
         if peer != self.peer:
@@ -88,13 +116,15 @@ class ChromeTab:
         if self.pending:
             callback, self.pending = self.pending, None
             callback("failed")
-        elif self.capture:
+        elif self.capture or self.expected:
             self.update()
 
     def request(self, operation, args, callback):
-        if not self.peer or not self.host or self.peer.get_state() != Soup.WebsocketState.OPEN:
+        if self.waiting or not self.peer or not self.host or self.peer.get_state() != Soup.WebsocketState.OPEN:
             callback("failed")
             return
+        if self.bindings and operation == "preflight":
+            args = [*args,self.bindings]
         self.serial += 1
         self.pending = callback
         self.peer.send_text(json.dumps(dict(serial=self.serial, operation=operation, args=args)))
@@ -107,6 +137,9 @@ class ChromeTab:
             self.close()
 
     def close(self):
+        if self.deadline:
+            GLib.source_remove(self.deadline)
+            self.deadline = None
         self.capture = self.pending = None
         self.code = self.client = self.proof = ""
         self.server.disconnect()

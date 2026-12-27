@@ -56,7 +56,7 @@ function progress(text = "") {
 
 function setBusy(value) {
   busy = value;
-  element("watch").disabled = value;
+  element("watch").disabled = value || !!watchState.pairing;
   element("discard").disabled = value;
   value = value || watchState.recording || watchState.running;
   for (const id of ["first-media", "reveal", "nav-media", "media-next", "media-reset", "sample", "first-copy", "nav-workflows", "nav-activity", "new-copy", "back", "pick-source",
@@ -489,7 +489,7 @@ window.recordingChanged = (state) => {
   element("web-page").disabled = element("local-ai").disabled;
   element("pair-help").hidden = !state.pairCode;
   element("pair-code").value = state.pairCode || "";
-  element("save-task").hidden = recordingDisabled(state);
+  element("save-task").hidden = hideSaveTask(state);
   element("saved-tasks").hidden = !!(state.steps.length || state.recording || state.running || !element("task-list").childElementCount);
   if (element("save-task").hidden) {
     element("task-name").value = "";
@@ -498,7 +498,7 @@ window.recordingChanged = (state) => {
   }
   watchState = state;
   const {recording, running, steps, result, skipped} = state;
-  element("batch").hidden = recording || running || !steps.some(s=>s.kind==="fill");
+  element("batch").hidden = !!state.pairing || recording || running || !steps.some(s=>s.kind==="fill");
   element("batch-input").hidden = true;
   element("repeat").checked = element("allow-repeat").checked = false;
   element("rows").value = "";
@@ -528,7 +528,7 @@ window.recordingChanged = (state) => {
       append(row, "strong", "Click · " + step.label);
     } else if (step.kind === "candidate") {
       append(row, "strong", "Button focused · " + step.label);
-      if (!recording && !running) {
+      if (!state.pairing && !recording && !running) {
         const label = append(row, "label");
         const box = append(label, "input");
         box.type = "checkbox";
@@ -537,7 +537,7 @@ window.recordingChanged = (state) => {
       }
     } else if (step.kind === "fill") {
       append(row, "strong", "Replace text · " + step.label);
-      if (!recording && !running) {
+      if (!state.pairing && !recording && !running) {
         const earlier = steps.slice(0,index).map((item,i) => ({item,i})).filter(({item}) => item.kind === "fill");
         const field = append(row, "input");
         if (earlier.length) {
@@ -572,7 +572,7 @@ window.recordingChanged = (state) => {
     (state.chromeHost ? "Connected to " + state.chromeHost + ". Open Shadow on another tab to add it." : state.pairCode ? "Waiting for Chrome…" : "Chrome disconnected. Discard and pair again.") :
     recording ? "Change controls in other apps. Return here to stop." :
     "Changes appear here as you work. Only listed actions can replay in the original open windows.";
-  element("watch-status").textContent = (result || hint) +
+  element("watch-status").textContent = (state.pairing || result || hint) +
     (skipped ? " Skipped " + skipped + " unsupported changes." : "") +
     (steps.length && !recording && !running ? " Only replay if all listed changes are safe." : "");
   setBusy(busy);
@@ -612,8 +612,8 @@ element("watch").addEventListener("click", action(async () => {
 element("discard").addEventListener("click", action(async () => {
   window.recordingChanged(await call("watchDiscard"));
 }));
-function recordingDisabled(state) {
-  return !state.steps.length || state.recording || state.running || state.steps.some(step=>step.web && step.app.startsWith("Chrome "));
+function hideSaveTask(state) {
+  return !state.steps.length || state.recording || state.running || !!state.pairing;
 }
 function showTasks(tasks) {
   const list = element("task-list");
@@ -623,10 +623,17 @@ function showTasks(tasks) {
     const row = append(list,"div",null,"task-line");
     const details = append(row,"div");
     append(details,"strong",task.name);
-    append(details,"small",task.count + " steps" + (task.origins.length ? " · Enter the original URL above for " + task.origins.join(", ") : " · Open your native apps first"));
+    append(details,"small",task.count + " steps" + (task.origins.length ? (task.chrome ? " · Reconnect Chrome in order · " : " · Enter the original URL above for ") + task.origins.join(", ") : " · Open your native apps first"));
     const open = append(row,"button","Open for review","secondary");
     open.addEventListener("click", action(async () => {
+      if (!task.chrome && task.origins.length && element("chrome-tab").checked) {
+        element("chrome-tab").click();
+        element("web-page").focus();
+        throw new Error("Enter the original web page address and open the task again.");
+      }
       const state = await call("taskOpen",{key:task.id,url:element("web-page").value.trim()});
+      element("chrome-tab").checked = !!task.chrome;
+      element("chrome-tab").dispatchEvent(new Event("change"));
       window.recordingChanged(state);
       element("recorder").scrollIntoView();
     }));

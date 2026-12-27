@@ -8,7 +8,7 @@ Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair 
 
 ## Record a demonstration
 
-Choose **Save task** after review to reuse native and temporary web demonstrations across sessions. [Reopening a task](DESKTOP.md#save-a-demonstration-for-another-session) requires fresh inputs and approval.
+Choose **Save task** after review to reuse native, paired Chrome and temporary web demonstrations across sessions. [Reopening a task](DESKTOP.md#save-a-demonstration-for-another-session) requires fresh inputs and approval.
 
 For repetitive work, teach one item and choose **Run for multiple rows**. Paste a spreadsheet range and review the destinations before approving the batch. See [batch limits and safeguards](DESKTOP.md#run-a-demonstration-for-many-rows).
 
