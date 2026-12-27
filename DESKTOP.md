@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.14.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.15.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.14.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.15.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -82,7 +82,7 @@ For repeated text, enter a value in the first field. On a later field, choose **
 
 ## Pair an existing Chrome tab
 
-Desktop 0.14 and extension 0.8 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+Desktop 0.15 and extension 0.9 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
 
 1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
 2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
@@ -101,16 +101,19 @@ Use non-sensitive tasks only. The site can see interactions and values. The pair
 
 The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.
 
-In Desktop 0.14 and Chrome extension 0.8, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
+In Desktop 0.15 and Chrome extension 0.9, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
 
 ## Save a demonstration for another session
 
 After stopping a native, temporary web window or paired Chrome recording, review the captured labels, enter a task name and choose **Save task**. Discard releases the current session and leaves the saved copy available under **Saved demonstrations**. To remove it, choose **Forget** and confirm.
 
-To run later, open your native apps and make the same controls visible. For a temporary web window enter the exact original trusted URL above. Select **Open for review**. The page loads only on that explicit request. Review the new targets, enter fresh values and confirm the intended native buttons before replay. A missing or duplicate target requires correcting the open windows or recording again. Avoid saving sensitive labels.
+Choose **Open and review** to reuse open windows and launch missing native apps with an unambiguous system desktop entry. Shadow waits up to 15 seconds for their original controls. Open the right file or view yourself if needed. For a temporary web window enter the exact original trusted URL above first. Check the targets, supply fresh values and confirm native buttons before replay. Avoid saving sensitive labels.
 
 ### Reopen a paired Chrome task
 
-Use Desktop 0.14 with extension 0.8. After **Open for review**, reconnect the first participating page with the new code. On each remaining page, use **Add this tab to recording** in the saved order. The two-minute reconnect window does not start native capture. Use the exact original addresses. Tabs with identical addresses can still contain different records, so check the numbered badges and the current account before approval. If the first pairing fails, discard and reopen the task for a new code.
+1. Use Desktop 0.15 and Chrome extension 0.9. During initial pairing, check **Remember this exact address** on each participating tab and allow site access. Use nonsensitive addresses only. Chrome stores the exact address locally and the permission covers the host across ports.
+2. Save the demonstration. For an older task, reconnect once using the original addresses in order with the same checkbox selected on each tab, then save a new copy.
+3. Choose **Open and review**. Shadow asks Google Chrome to open up to four fresh tabs in the profile that receives the launch. Use the profile where you granted access. A temporary local page handles the connection. If it fails, discard and use **Connect manually**. For manual pairing use the new code on the first tab, then **Add this tab to recording** on the rest in order.
+4. Check the numbered tabs, account and document before **Approve and replay**. Redirects, missing targets or duplicate controls can prevent replay. Page loads and app startup can have effects before approval. Opened windows may remain after a failure.
 
-Shadow resolves named controls on the fresh pages. Duplicate or missing targets stop preflight. Saved tasks do not retain login sessions, field values, shared-input selections or previous approvals.
+**Forget** removes one desktop task. To disable all automatic connections use **Forget all automatic addresses** in the disconnected popup and revoke site access in Chrome settings. See [privacy](PRIVACY.md#automatic-opening) for storage and key details.

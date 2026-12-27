@@ -6,7 +6,7 @@ The [GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain
 
 Install the matching unpacked Chrome extension and open the desktop preview using the steps below. Follow [Pair an existing Chrome tab](DESKTOP.md#pair-an-existing-chrome-tab) to teach one sequence across a trusted page and native apps.
 
-Choose **Save task** in Desktop after recording. Reopen the same workspace to access **Saved demonstrations**. Desktop 0.14 pairs with extension 0.8. Reload the unpacked extension after upgrading.
+Choose **Save task** in Desktop after recording. Reopen the same workspace to access **Saved demonstrations**. Desktop 0.15 pairs with extension 0.9. Reload the unpacked extension after upgrading. To skip future pairing codes, choose **Remember this exact address** on every trusted tab during pairing. Allow site access. Then save and choose **Open and review**. [See the setup and limits](DESKTOP.md#reopen-a-paired-chrome-task).
 
 ## Browser and Dolphin
 
@@ -28,7 +28,7 @@ The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the n
 Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
 
 ```sh
-dpkg-deb -x shadow_0.14.0_amd64.deb ./shadow-preview
+dpkg-deb -x shadow_0.15.0_amd64.deb ./shadow-preview
 ./shadow-preview/usr/bin/shadow
 ```
 

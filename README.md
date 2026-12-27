@@ -1,12 +1,14 @@
 # Shadow
 
-[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.14](https://github.com/adityaapraveen/shadow/releases/tag/v0.14.0-preview.1)
+[Try the interactive preview](https://adityaapraveen.github.io/shadow/) · [Download Shadow Desktop 0.15](https://github.com/adityaapraveen/shadow/releases/tag/v0.15.0-preview.1)
 
 Teach a task, review what Shadow may do, and run it again with a result you can check.
 
 Shadow is a local automation preview for **Kubuntu 24.04 on KDE Wayland**. Pair up to four Chrome tabs with a desktop demonstration or run the extension independently.
 
 ## Record a demonstration
+
+To open a whole task later, check **Remember this exact address** when pairing each trusted Chrome tab. Grant site access and save the demonstration. **Open and review** starts supported Kubuntu apps and opens the remembered tabs together. Check the account and targets before replay. [Automatic opening and privacy](PRIVACY.md#automatic-opening)
 
 Choose **Save task** after review to reuse native, paired Chrome and temporary web demonstrations across sessions. [Reopening a task](DESKTOP.md#save-a-demonstration-for-another-session) requires fresh inputs and approval.
 
