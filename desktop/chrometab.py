@@ -1,4 +1,5 @@
 """Up to four explicitly paired Chrome documents per recording. No persistent listener."""
+import hmac
 import json
 import re
 import secrets
@@ -17,6 +18,9 @@ class ChromeTab:
         self.peer = None
         self.origins = []
         self.pages = []
+        self.keys = []
+        self.automatic = False
+        self.navigation_key = None
         self.expected = expected
         self.bindings = bindings
         self.deadline = None
@@ -25,13 +29,37 @@ class ChromeTab:
         self.server = Soup.Server()
         self.server.add_websocket_handler("/pair", None, None, self.accept)
         self.server.listen_local(0, Soup.ServerListenOptions.IPV4_ONLY)
-        port = self.server.get_uris()[0].get_port()
+        self.port = port = self.server.get_uris()[0].get_port()
         self.client = secrets.token_urlsafe(16)
         self.proof = secrets.token_urlsafe(16)
         self.code = f"{port}.{self.client}.{self.proof}"
 
         if expected:
             self.deadline = GLib.timeout_add_seconds(120,self.expire_pairing)
+
+    def invitation(self, key):
+        # The browser command line and history only see a public, per-run nonce.
+        nonce = secrets.token_hex(16)
+        def sign(role):
+            return hmac.digest(key.encode(), f"{role}:{self.port}:{nonce}".encode(), "sha256").hex()
+        self.automatic = True
+        self.navigation_key = key
+        self.client, self.proof = sign("client"), sign("server")
+        self.code = "automatic"
+        path = "/shadow-launch/" + nonce
+        def welcome(server, message, request_path, *_):
+            if request_path != path:
+                message.set_status(404,None)
+                return
+            message.get_response_headers().replace("Cache-Control","no-store")
+            message.get_response_headers().replace("Referrer-Policy","no-referrer")
+            message.set_status(200,None)
+            message.set_response("text/plain",Soup.MemoryUse.COPY,
+                                 b"Opening your Shadow task. If nothing opens, check the extension and site access in this Chrome profile.")
+        self.server.add_handler(path,welcome)
+        GLib.source_remove(self.deadline)
+        self.deadline = GLib.timeout_add_seconds(40,self.expire_pairing)
+        return f"http://127.0.0.1:{self.port}{path}"
 
     @property
     def waiting(self):
@@ -92,6 +120,10 @@ class ChromeTab:
                 page = dict(origin=origin,digest=digest)
                 if self.expected and (slot >= len(self.expected) or page != self.expected[slot]):
                     raise ValueError()
+                key = data.get("navigationKey")
+                if key is not None and (not isinstance(key,str) or not re.fullmatch("[a-f0-9]{64}",key)):
+                    raise ValueError()
+                self.keys.append(self.navigation_key or key)
                 self.pages.append(page)
                 self.origins.append(origin)
                 self.update()

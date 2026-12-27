@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shadow",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "background": {"service_worker": "desktop.js"},
   "description": "Teach and verify repeatable tasks on trusted HTTPS or local pages.",
   "minimum_chrome_version": "120",
@@ -11,6 +11,11 @@
     "storage",
     "downloads"
   ],
+  "optional_host_permissions": ["https://*/*", "http://127.0.0.1/*"],
+  "content_scripts": [{
+    "matches": ["http://127.0.0.1/shadow-launch/*"],
+    "js": ["launch.js"]
+  }],
   "action": {
     "default_popup": "panel.html",
     "default_title": "Shadow"

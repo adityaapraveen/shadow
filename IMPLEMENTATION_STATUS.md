@@ -143,3 +143,9 @@ The paired Chrome suite saves a mixed task, clears the recorder, restores into a
 ## Packaged restart check
 
 The packaged 0.14 desktop UI recorded six steps across a native GTK fixture and two public Drawing desk tabs, saved the task, restarted the desktop process and the native fixture, and reloaded both pages. After explicit reconnection, three fresh rows replayed. Both page counters showed three previews and both final titles matched. Closing a paired page prevented another replay.
+
+## 0.15 automatic navigation
+
+Tested on Kubuntu Wayland with Chrome 154. A mixed task reopened a GTK fixture and two fresh Chrome tabs, replayed two rows, stopped after tab loss and cleared remembered addresses. The headed navigation case used Chrome's command-line handoff to a running disposable profile. The full headless Chrome suite passed 14 checks with Dolphin skipped. GTK/WebKit, watch, batch, task library, Go tests and vet passed. A duplicate test fixture demonstrated refusal on ambiguous controls. The fixture now cleans up on pipe closure.
+
+The test substitutes a launcher for the synthetic app and pre-grants loopback site access. The installed Kate desktop entry resolved locally. Cold Chrome start, interactive site permission prompts and real third-party app startup remain unverified. User-specific desktop files, ambiguous launchers, in-app navigation to hidden controls and sign-in are outside this release.

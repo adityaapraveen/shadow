@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -75,7 +75,7 @@ async function openPanel(root, page, id) {
         sessionId,
         message: JSON.stringify({
           id: requestId, method: "Runtime.evaluate",
-          params: { expression: "(" + fn.toString() + ")(..." + JSON.stringify(args) + ")", returnByValue: true, awaitPromise: true },
+          params: { userGesture:true, expression: "(" + fn.toString() + ")(..." + JSON.stringify(args) + ")", returnByValue: true, awaitPromise: true },
         }),
       }).catch((error) => finish(reject, error));
     });
@@ -165,6 +165,16 @@ const tasks = [
 test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   const lab = await startLab();
   const profile = await mkdtemp(join(tmpdir(), "shadow-browser-"));
+  let extensionDir = resolve("dist/chromium");
+  if (process.env.SHADOW_TEST_PAIR === "1") {
+    // Pre-grant the lab origin only. Headless Chrome has no site approval dialog.
+    const fixture = join(profile,"extension");
+    await cp(extensionDir,fixture,{recursive:true});
+    const manifest = JSON.parse(await readFile(join(fixture,"manifest.json"),"utf8"));
+    manifest.host_permissions = ["http://127.0.0.1/*"];
+    await writeFile(join(fixture,"manifest.json"),JSON.stringify(manifest));
+    extensionDir = fixture;
+  }
   const downloads = join(profile, "fixture-downloads");
   await mkdir(downloads);
   await mkdir(join(profile, "Default"));
@@ -222,7 +232,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
       await root.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
     }
     context.setDefaultTimeout(8_000);
-    ({ id: extension } = await root.send("Extensions.loadUnpacked", { path: resolve("dist/chromium") }));
+    ({ id: extension } = await root.send("Extensions.loadUnpacked", { path: extensionDir }));
     page = context.pages()[0];
     await page.goto(lab.origin);
     t.diagnostic((await root.send("Browser.getVersion")).product + (headed ? " headed" : " headless"));
@@ -272,7 +282,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
   };
   try {
     await launch();
-    for (const mode of ["reload","close","limit"]) await t.test("desktop pairing stops on tab " + mode, {
+    for (const mode of ["reload","close","limit","auto"]) await t.test(mode==="auto" ? "reopen a native app and two saved Chrome tabs" : "desktop pairing stops on tab " + mode, {
       skip:process.env.SHADOW_TEST_PAIR !== "1",
     }, async () => {
       const desktop = spawn("/usr/bin/python3",["tests/chrome_session.py",mode],{stdio:["pipe","pipe","inherit"]});
@@ -291,6 +301,7 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         await panel.set("#code",code.replace(/\.[^.]+\./,"."+"0".repeat(22)+"."));
         await panel.click("#join");
         await until(async ()=>(await panel.text("#message")).includes("Pairing failed"),"reject wrong code");
+        if (mode === "auto") await panel.click("#reopen");
         await panel.set("#code",code);
         await panel.click("#join").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
         assert.equal(await next("tab paired"),"ready");
@@ -307,17 +318,41 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
         await page.locator("#title").fill("Teaching-only secret");
         await page.locator("#draft").click();
         const extra = [];
-        const count = mode === "limit" ? 3 : mode === "close" ? 1 : 0;
+        const count = mode === "limit" ? 3 : ["close","auto"].includes(mode) ? 1 : 0;
         for (let i=0; i<count; i++) {
           const second = await context.newPage();
           extra.push(second);
           await second.goto(lab.origin);
           await second.bringToFront();
           const other = await openPanel(root,second,extension);
+          if (mode === "auto") await other.click("#reopen");
           await other.click("#add-tab").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
           assert.equal(await next("second tab paired"),"added");
           await second.locator("#title").fill("Other title " + i);
           await second.locator("#draft").click();
+        }
+        if (mode === "auto") {
+          const address = await next("automatic launch");
+          assert.match(address,/^http:\/\/127\.0\.0\.1:\d+\/shadow-launch\/[a-f0-9]{32}$/);
+          const placeholder = await context.newPage();
+          await page.close();
+          await extra.pop().close();
+          const opened = [];
+          const collect = tab=>opened.push(tab);
+          context.on("page",collect);
+          if (process.env.SHADOW_HEADED === "0") {
+            await (await context.newPage()).goto(address);
+          } else {
+            const child = spawn(process.env.SHADOW_BROWSER ?? chromium.executablePath(),
+              ["--user-data-dir="+profile,address],{stdio:"ignore"});
+            await until(()=>child.exitCode===0,"Chrome launcher");
+          }
+          await until(()=>opened.filter(tab=>tab.url()===lab.origin+"/").length===2,"automatic tabs");
+          context.off("page",collect);
+          const restored = opened.filter(tab=>tab.url()===lab.origin+"/");
+          page = restored[0];
+          extra.push(restored[1]);
+          await placeholder.close();
         }
         if (mode === "close") {
           const reconnect = await next("new task code");
@@ -371,9 +406,17 @@ test("Kubuntu browser workflow acceptance", { timeout: 100_000 }, async (t) => {
           await page.bringToFront();
         } else await page.reload();
         assert.equal(await next("navigation refusal"),"invalidated");
+        if (mode === "auto") {
+          const forget = await openPanel(root,page,extension);
+          await forget.click("#forget-pages").catch(e=>{if(!/closed|Target|Session/.test(e.message))throw e;});
+          await until(()=>worker.evaluate(async ()=>{
+            const keys = Object.keys(await chrome.storage.local.get());
+            return !keys.some(k=>k==="navigationKey" || k.startsWith("page:"));
+          }),"removed navigation grants");
+        }
       } finally {
         if(desktop.exitCode===null) {
-          try { await until(()=>desktop.exitCode!==null,"fixture shutdown",1200); }
+          try { await until(()=>desktop.exitCode!==null,"fixture shutdown",1200).catch(()=>{}); }
           finally { if(desktop.exitCode===null) desktop.kill(); }
         }
       }
