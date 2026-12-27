@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.13.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.14.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.13.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.14.0_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -82,7 +82,7 @@ For repeated text, enter a value in the first field. On a later field, choose **
 
 ## Pair an existing Chrome tab
 
-Desktop 0.13 and extension 0.7 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+Desktop 0.14 and extension 0.8 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
 
 1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
 2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
@@ -101,7 +101,7 @@ Use non-sensitive tasks only. The site can see interactions and values. The pair
 
 The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.
 
-In Desktop 0.13 and Chrome extension 0.7, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
+In Desktop 0.14 and Chrome extension 0.8, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
 
 ## Save a demonstration for another session
 
