@@ -6,6 +6,8 @@ The [GitHub releases](https://github.com/adityaapraveen/shadow/releases) contain
 
 Install the matching unpacked Chrome extension and open the desktop preview using the steps below. Follow [Pair an existing Chrome tab](DESKTOP.md#pair-an-existing-chrome-tab) to teach one sequence across a trusted page and native apps.
 
+Choose **Save task** in Desktop after recording. Reopen the same workspace to access **Saved demonstrations**. Desktop 0.14 pairs with extension 0.8. Reload the unpacked extension after upgrading.
+
 ## Browser and Dolphin
 
 1. Unzip `shadow-chromium.zip` and load the resulting **chromium** folder as an unpacked extension at `chrome://extensions`. Chrome requires **Developer mode** for unpacked extensions.
@@ -26,7 +28,7 @@ The lab binds to loopback. Use the same machine for Chrome, Shadow Lab and the n
 Extract the package and launch Shadow without installing it. The desktop workspace teaches and verifies local file copies.
 
 ```sh
-dpkg-deb -x shadow_0.13.0_amd64.deb ./shadow-preview
+dpkg-deb -x shadow_0.14.0_amd64.deb ./shadow-preview
 ./shadow-preview/usr/bin/shadow
 ```
 

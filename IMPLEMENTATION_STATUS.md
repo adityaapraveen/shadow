@@ -139,3 +139,7 @@ Tested explicit native save, discard, open for review, fresh inputs and batch re
 ## 0.14 Chrome reconnection
 
 The paired Chrome suite saves a mixed task, clears the recorder, restores into a new recorder, pairs each tab again and replays two rows. A different path is rejected before the second tab joins. No automatic reconnection or cross-document navigation during a run.
+
+## Packaged restart check
+
+The packaged 0.14 desktop UI recorded six steps across a native GTK fixture and two public Drawing desk tabs, saved the task, restarted the desktop process and the native fixture, and reloaded both pages. After explicit reconnection, three fresh rows replayed. Both page counters showed three previews and both final titles matched. Closing a paired page prevented another replay.
