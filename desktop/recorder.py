@@ -104,11 +104,10 @@ class Recorder:
         tab = self.web if isinstance(self.web, ChromeTab) else None
         pairing = ""
         if tab and tab.waiting:
-            if not tab.code and not tab.peer:
-                pairing = ("Automatic opening failed. Check the Chrome profile and site access, or discard and connect manually."
-                           if tab.automatic else "Pairing ended. Discard and reopen the saved task.")
-            elif tab.automatic:
-                pairing = f"Opening Chrome tabs · {len(tab.pages)} of {len(tab.expected)} connected"
+            if tab.automatic:
+                pairing = tab.progress()
+            elif not tab.code and not tab.peer:
+                pairing = "Pairing ended. Discard and reopen the saved task."
             elif len(tab.pages) < len(tab.expected):
                 pairing = f"Reconnect tab {len(tab.pages)+1} of {len(tab.expected)} · " + tab.expected[len(tab.pages)]["origin"]
         return dict(pairing=pairing,pairCode=tab.code if tab and not tab.automatic else "", chromeHost=tab.host if tab and tab.peer else "",
