@@ -149,3 +149,9 @@ The packaged 0.14 desktop UI recorded six steps across a native GTK fixture and 
 Tested on Kubuntu Wayland with Chrome 154. A mixed task reopened a GTK fixture and two fresh Chrome tabs, replayed two rows, stopped after tab loss and cleared remembered addresses. The headed navigation case used Chrome's command-line handoff to a running disposable profile. The full headless Chrome suite passed 14 checks with Dolphin skipped. GTK/WebKit, watch, batch, task library, Go tests and vet passed. A duplicate test fixture demonstrated refusal on ambiguous controls. The fixture now cleans up on pipe closure.
 
 The test substitutes a launcher for the synthetic app and pre-grants loopback site access. The installed Kate desktop entry resolved locally. Cold Chrome start, interactive site permission prompts and real third-party app startup remain unverified. User-specific desktop files, ambiguous launchers, in-app navigation to hidden controls and sign-in are outside this release.
+
+## 0.15.1 cold start
+
+Tested on Kubuntu with Chrome, KCalc and FeatherPad completely closed in a private Xvfb session. Shadow launched both native apps through the system desktop entries, connected both public HTTPS sites and replayed five steps. Readback verified the calculator digit, second editor tab, drawing title and preview count, and Selenium checkbox. The launch page closed without broad tab URL permission.
+
+The test supplies native button candidates from live controls and uses a persistent test extension and a separate Chrome profile with automated-test startup options. First-run consent and account selection remain manual. On the normal Wayland session the two Qt applications failed to connect to AT-SPI during separate probes. The Xvfb result only covers an accessible session. Mouse clicks on these Qt buttons also lacked reliable focus events. Cold replay and native click capture have separate coverage.

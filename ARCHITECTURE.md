@@ -156,3 +156,11 @@ Protocol 3 exchanges an origin and a SHA-256 fingerprint of each canonical page 
 3. Desktop starts Google Chrome with a temporary loopback page containing a random nonce. The extension's launch script passes no DOM data. Using the sender URL, the worker and desktop derive separate client and server proofs with HMAC-SHA256 over role, port and nonce. The private key stays out of the launch command. The listener accepts one authenticated peer and expires after 40 seconds.
 4. The worker checks **all** saved address hashes, origins and permissions before creating tabs. Each new top-level document must finish loading at its exact address and pass document ID checks. Slot order is preserved even for duplicate URLs. The worker allows 30 seconds for the group. A failed launch may leave windows open. Shadow never retries a launch or a task action automatically.
 5. Fresh inputs, approval and the existing group preflight gate replay. Website loads can have effects of their own. Opening a task does not restore accounts, files, transient app state or hidden dialogs.
+
+### Cold launch lifecycle
+
+A saved task can encounter a native application that has registered with AT-SPI before its window has finished opening. Desktop waits for these controls with the same bounded poll it uses for new processes. Only accessibility lookup can repeat. Duplicate matches stop immediately, and the timer never repeats a launch or a replay action.
+
+The browser startup state distinguishes launching the process, receiving the loopback request, authenticating the extension and attaching each document. A successful Chrome process exit can mean that another browser process took over. A failed exit before the page arrives ends the invitation early. The process callback holds a weak reference to the session so a long-lived browser cannot retain an old task.
+
+After attachment, the worker asks the original launch document to acknowledge its URL and single-entry history before removing its tab. A closed or replaced document cannot acknowledge that request. No general tab URL permission is needed. The normal approval and preflight still run before any recorded action.

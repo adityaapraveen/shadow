@@ -211,7 +211,7 @@ def resolve_native(steps, running=None):
 
 
 def launch_chrome(address):
-    Gio.Subprocess.new(["/usr/bin/google-chrome",address], Gio.SubprocessFlags.NONE)
+    return Gio.Subprocess.new(["/usr/bin/google-chrome",address], Gio.SubprocessFlags.NONE)
 
 
 def checked_address(plan, url):
@@ -251,7 +251,9 @@ def restore(rec, plan, url, matches=None, automatic=False):
         if automatic and plan["version"] == 3:
             try:
                 address = rec.web.invitation(plan["navigationKey"])
-                launch_chrome(address)
+                process = launch_chrome(address)
+                if process is not None:
+                    rec.web.monitor(process)
             except GLib.Error:
                 rec.clear()
                 raise TaskError("Cannot start Google Chrome. Use manual connection.")
@@ -301,8 +303,6 @@ def open_task(rec, plan, url, automatic, done):
         matches = resolve_native(plan["steps"],running)
     except MissingControls:
         missing = sorted({s["exe"] for s in plan["steps"] if "exe" in s} - running)
-        if not missing:
-            raise
         launchers = [system_launcher(exe) for exe in missing]
         for app in launchers:
             if not app.launch([],None):
@@ -315,12 +315,13 @@ def open_task(rec, plan, url, automatic, done):
     deadline = time.monotonic() + 15
     def check():
         try:
-            matches = resolve_native(plan["steps"])
+            try:
+                matches = resolve_native(plan["steps"])
+            except (MissingControls, Unavailable, GLib.Error):
+                if time.monotonic() < deadline:
+                    return True
+                raise TaskError("The apps opened but their controls are not ready. Check the windows and try again.")
             restore(rec,plan,url,matches,True)
-        except MissingControls as error:
-            if time.monotonic() < deadline:
-                return True
-            done(str(error))
         except TaskError as error:
             done(str(error))
         except (GLib.Error, Unavailable, OSError, ValueError, AttributeError, TypeError):

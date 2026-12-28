@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"desktop"))
 from tasks import Library, TaskError, validate, fingerprint, system_launcher, open_task, MissingControls
 from unittest.mock import Mock, patch
-from recorder import Atspi
+from recorder import Atspi, Unavailable, GLib, ChromeTab
 
 plan = dict(version=1,name="Sample",pages=[dict(origin="https://example.org",digest=fingerprint("https://example.org/test"))],
             steps=[dict(kind="fill",label="Title",checked=False,page=0)])
@@ -56,6 +56,47 @@ class TestLibrary(unittest.TestCase):
             self.assertEqual(launcher.return_value.launch.call_count,2)
             restore.assert_called_once()
             done.assert_called_once_with(None)
+
+    def test_wait_for_existing_startup_without_launching_again(self):
+        step = dict(kind="toggle", label="Grid", checked=True, app="Canvas",
+                    role=int(Atspi.Role.CHECK_BOX), exe="/usr/bin/canvas")
+        native = dict(plan, pages=[], steps=[step])
+        rec = Mock(listener=None, running=False, steps=[])
+
+        def opening(steps, running):
+            running.add(step["exe"])
+            raise MissingControls()
+
+        with patch("tasks.resolve_native", side_effect=opening) as resolve, \
+                patch("tasks.system_launcher") as launcher, patch("tasks.GLib.timeout_add") as timer, \
+                patch("tasks.restore") as restore:
+            done = Mock()
+            open_task(rec, native, "", True, done)
+            resolve.side_effect = [Unavailable(), {}]
+            check = timer.call_args.args[1]
+            self.assertTrue(check())
+            self.assertFalse(check())
+            launcher.assert_not_called()
+            restore.assert_called_once()
+            done.assert_called_once_with(None)
+
+    def test_browser_startup_monitor(self):
+        for outcome in ("failure", "handoff", "discard", "arrived"):
+            with self.subTest(outcome=outcome):
+                tab = ChromeTab.__new__(ChromeTab)
+                tab.code, tab.arrived, tab.launch_error = "automatic", False, ""
+                tab.update, tab.close = Mock(), Mock()
+                child = Mock()
+                tab.monitor(child)
+                callback = child.wait_check_async.call_args.args[1]
+                if outcome != "handoff":
+                    child.wait_check_finish.side_effect = GLib.Error("exited")
+                if outcome == "discard":
+                    tab.code = ""
+                tab.arrived = outcome == "arrived"
+                callback(child, Mock())
+                self.assertEqual(tab.close.called, outcome == "failure")
+                self.assertEqual(tab.update.called, outcome == "failure")
 
     def test_private_files(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -15,20 +15,27 @@ async function rememberPage(url,digest) {
   return navigationKey;
 }
 
-async function launch(sender) {
+async function launch(sender,reply) {
   const match = /^http:\/\/127\.0\.0\.1:(\d{4,5})\/shadow-launch\/([a-f0-9]{32})$/.exec(sender.url);
-  if (!match || sender.frameId !== 0 || !sender.tab || current) return;
+  if (!match || sender.frameId !== 0 || !sender.tab || current) return reply(false);
   const [,port,nonce] = match;
   const {navigationKey} = await chrome.storage.local.get("navigationKey");
-  if (!navigationKey) return;
+  if (!navigationKey) return reply(false);
   const key = await crypto.subtle.importKey("raw",encode(navigationKey),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const sign = async role => hex(await crypto.subtle.sign("HMAC",key,encode(role+":"+port+":"+nonce)));
   const client = await sign("client"), proof = await sign("server");
-  if (current) return;
+  if (current) return reply(false);
   const socket = new WebSocket("ws://127.0.0.1:"+port+"/pair");
-  session(socket,null,proof,async ok=>{
-    const tab = await chrome.tabs.get(sender.tab.id).catch(()=>null);
-    if (ok && tab?.url === sender.url) chrome.tabs.remove(tab.id).catch(()=>{});
+  session(socket,null,proof,async ready=>{
+    reply(ready);
+    if (!ready || !sender.documentId) return;
+    try {
+      const id = sender.tab.id;
+      const sameDocument = await chrome.tabs.sendMessage(id,{type:"finishLaunch"},{documentId:sender.documentId});
+      if (sameDocument === true) await chrome.tabs.remove(id);
+    } catch {
+      // The invitation was already closed or replaced. Leave other pages alone.
+    }
   });
   socket.onopen = () => socket.send(JSON.stringify({client,protocol:3}));
 }
@@ -178,8 +185,8 @@ function session(socket, first, proof, reply) {
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type === "launch") {
-    launch(sender).catch(()=>{});
-    return;
+    launch(sender,reply).catch(()=>reply(false));
+    return true;
   }
   if (sender.url !== chrome.runtime.getURL("panel.html")) return;
   if (message.type === "forgetPages" && !current) {

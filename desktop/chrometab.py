@@ -3,6 +3,7 @@ import hmac
 import json
 import re
 import secrets
+import weakref
 from urllib.parse import urlsplit
 
 import gi
@@ -20,6 +21,8 @@ class ChromeTab:
         self.pages = []
         self.keys = []
         self.automatic = False
+        self.arrived = False
+        self.launch_error = ""
         self.navigation_key = None
         self.expected = expected
         self.bindings = bindings
@@ -51,6 +54,9 @@ class ChromeTab:
             if request_path != path:
                 message.set_status(404,None)
                 return
+            if not self.arrived:
+                self.arrived = True
+                self.update()
             message.get_response_headers().replace("Cache-Control","no-store")
             message.get_response_headers().replace("Referrer-Policy","no-referrer")
             message.set_status(200,None)
@@ -60,6 +66,38 @@ class ChromeTab:
         GLib.source_remove(self.deadline)
         self.deadline = GLib.timeout_add_seconds(40,self.expire_pairing)
         return f"http://127.0.0.1:{self.port}{path}"
+
+    def monitor(self, process):
+        # Chrome may exit successfully after handing off to an existing browser.
+        # A long-lived child must not retain the recipe or recorder.
+        session = weakref.ref(self)
+
+        def finished(child, result):
+            try:
+                child.wait_check_finish(result)
+            except GLib.Error:
+                tab = session()
+                if tab and tab.code and not tab.arrived:
+                    tab.launch_error = "Chrome could not start. Check the desktop session and reopen the task."
+                    tab.close()
+                    tab.update()
+
+        process.wait_check_async(None, finished)
+
+    def progress(self):
+        if self.launch_error:
+            return self.launch_error
+        if not self.code and not self.peer:
+            if self.pages == self.expected:
+                return "Chrome disconnected. Discard and reopen the task."
+            if not self.arrived:
+                return "Chrome did not open the launch page. Finish browser setup and reopen the task."
+            return "Connection failed. Check the Chrome profile, extension and site access, or connect manually."
+        if not self.arrived:
+            return "Starting Chrome…"
+        if not self.peer:
+            return "Waiting for the Shadow extension in Chrome…"
+        return f"Opening Chrome tabs · {len(self.pages)} of {len(self.expected)} connected"
 
     @property
     def waiting(self):
