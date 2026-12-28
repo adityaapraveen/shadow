@@ -1,6 +1,6 @@
 # Shadow on Kubuntu
 
-Use the [Kubuntu amd64 package](dist/shadow_0.15.0_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
+Use the [Kubuntu amd64 package](dist/shadow_0.15.1_amd64.deb) if the project has been built. The app runs locally and needs an available Kubuntu desktop session.
 
 ## Launch without installing
 
@@ -15,7 +15,7 @@ To build and unpack the .deb without changing the system, run these commands on 
 
 ```sh
 sh package-desktop.sh
-dpkg-deb -x dist/shadow_0.15.0_amd64.deb ./dist/package
+dpkg-deb -x dist/shadow_0.15.1_amd64.deb ./dist/package
 ./dist/package/usr/bin/shadow
 ```
 
@@ -82,7 +82,7 @@ For repeated text, enter a value in the first field. On a later field, choose **
 
 ## Pair an existing Chrome tab
 
-Desktop 0.15 and extension 0.9 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
+Desktop 0.15.1 and extension 0.9.1 support up to four Chrome tabs per recording. Update both together. Load the matching unpacked extension from the release. Open the [Drawing desk](https://adityaapraveen.github.io/shadow/practice.html) in Chrome or use a trusted HTTPS page without a query, fragment or credentials.
 
 1. In Shadow Desktop, select **Pair an existing Chrome tab** and **Start recording**. Click the code to select it, then copy it.
 2. On the desired tab, open the Shadow toolbar popup. Paste only into **One-time code** and choose **Pair this tab**. Check that Desktop shows the expected site.
@@ -101,7 +101,7 @@ Use non-sensitive tasks only. The site can see interactions and values. The pair
 
 The limit is 100 rows or 1,000 timeline steps, whichever comes first, subject to the desktop message size limit. Try a small batch first. Each row operates on the same open documents and windows. Editing a single field repeatedly can overwrite it. Shadow cannot tell whether a click submitted a record. Avoid destructive or externally visible tasks. Inspect the last attempted item before deciding whether to submit any remaining rows. The queue lives only in memory.
 
-In Desktop 0.15 and Chrome extension 0.9, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
+In Desktop 0.15.1 and Chrome extension 0.9.1, a trusted page can redraw a text field between rows. Shadow requires a unique unchanged ID, matching label, name and type, and the original form and parent. A changed page or replaced button still stops replay. A site can change business context without changing a label, so check your results.
 
 ## Save a demonstration for another session
 
@@ -111,9 +111,19 @@ Choose **Open and review** to reuse open windows and launch missing native apps 
 
 ### Reopen a paired Chrome task
 
-1. Use Desktop 0.15 and Chrome extension 0.9. During initial pairing, check **Remember this exact address** on each participating tab and allow site access. Use nonsensitive addresses only. Chrome stores the exact address locally and the permission covers the host across ports.
+1. Use Desktop 0.15.1 and Chrome extension 0.9.1. During initial pairing, check **Remember this exact address** on each participating tab and allow site access. Use nonsensitive addresses only. Chrome stores the exact address locally and the permission covers the host across ports.
 2. Save the demonstration. For an older task, reconnect once using the original addresses in order with the same checkbox selected on each tab, then save a new copy.
 3. Choose **Open and review**. Shadow asks Google Chrome to open up to four fresh tabs in the profile that receives the launch. Use the profile where you granted access. A temporary local page handles the connection. If it fails, discard and use **Connect manually**. For manual pairing use the new code on the first tab, then **Add this tab to recording** on the rest in order.
 4. Check the numbered tabs, account and document before **Approve and replay**. Redirects, missing targets or duplicate controls can prevent replay. Page loads and app startup can have effects before approval. Opened windows may remain after a failure.
 
 **Forget** removes one desktop task. To disable all automatic connections use **Forget all automatic addresses** in the disconnected popup and revoke site access in Chrome settings. See [privacy](PRIVACY.md#automatic-opening) for storage and key details.
+
+### Starting with everything closed
+
+Once Chrome is set up, you can close the teaching tabs, quit Chrome and close the native apps. Start Shadow, choose the saved task and select **Open and review**. Desktop waits for accessible controls, starts Chrome and shows the connection stage. It only replays after you review the destinations, enter fresh inputs and approve the run.
+
+- **Starting Chrome** means the local launch page has yet to load. Complete any first-run or profile selection prompt yourself.
+- **Waiting for the Shadow extension** means the browser reached the page. Check the active profile, reload the extension in chrome://extensions and verify site access.
+- If an app opens without the expected controls, check the document, dialog and desktop accessibility settings. Shadow stops when it cannot identify a unique target. Launching an app never signs you in or selects a particular file.
+
+A Kubuntu Xvfb test checked a calculator digit, an extra editor tab, a drawing preview and a web checkbox from a full stop. KCalc and FeatherPad did not register reliably during separate Wayland probes. Their button clicks can also omit focus events during recording. Check your captured timeline before saving. See the [test setup](TESTING.md#optional-real-application-cold-start-check).
